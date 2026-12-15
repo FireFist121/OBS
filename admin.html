@@ -1086,14 +1086,60 @@
       <!-- ================= TAB 2: QR CODE ================= -->
       <div class="tab-panel" data-panel="qr">
         <div class="section-card">
-          <h3 class="section-title">QR Content &amp; Source</h3>
-          <div class="field">
-            <label class="field-label" for="qrContent">QR Content (URL / UPI / Text)</label>
+          <h3 class="section-title">QR Content &amp; UPI Builder</h3>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label class="field-label">QR Type</label>
+            <div class="segmented" id="qrModeSeg" style="grid-template-columns: repeat(2, 1fr);">
+              <button type="button" class="seg-btn" data-qr-mode="url">URL / Text</button>
+              <button type="button" class="seg-btn" data-qr-mode="upi">UPI Payment</button>
+            </div>
+          </div>
+
+          <div id="qrUrlBox" class="field">
+            <label class="field-label" for="qrContent">QR Content (URL / Text)</label>
             <input
               type="text"
               id="qrContent"
-              placeholder="https://... or upi://pay?pa=name@upi&pn=Creator"
+              placeholder="https://... or any text"
             />
+          </div>
+
+          <div id="upiBuilderBox" style="display: none;">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="upiId">UPI ID (VPA)</label>
+                <input type="text" id="upiId" placeholder="e.g. yourname@okicici" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="upiName">Payee / Streamer Name</label>
+                <input type="text" id="upiName" placeholder="e.g. FireFist" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top: 12px;">
+              <div class="field">
+                <label class="field-label" for="upiAmount">Preset Amount ₹ (Optional)</label>
+                <input type="number" id="upiAmount" min="0" step="any" placeholder="Blank = donor chooses" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="upiNote">Payment Note (Optional)</label>
+                <input type="text" id="upiNote" placeholder="e.g. Stream Support" />
+              </div>
+            </div>
+            <div class="switch-row" style="margin-top: 10px;">
+              <div>
+                <div class="switch-label">Show UPI ID on Overlay</div>
+                <div class="switch-sub">Displays "UPI: yourname@upi" beneath caption</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showUpiId" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="field" style="margin-top: 8px;">
+              <label class="field-label">Generated UPI Link</label>
+              <div class="code-box" id="upiGeneratedPreview" style="font-size: 11px;">Enter UPI ID above</div>
+            </div>
           </div>
 
           <div class="field" style="margin-top: 12px;">
@@ -1587,6 +1633,12 @@
         prefix: '',
         suffix: '',
 
+        qrMode: 'url',
+        upiId: '',
+        upiName: '',
+        upiAmount: '',
+        upiNote: '',
+        showUpiId: true,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1961,6 +2013,11 @@
         { id: 'suffix', type: 'text' },
 
         { id: 'qrContent', type: 'text' },
+        { id: 'upiId', type: 'text' },
+        { id: 'upiName', type: 'text' },
+        { id: 'upiAmount', type: 'text' },
+        { id: 'upiNote', type: 'text' },
+        { id: 'showUpiId', type: 'checkbox' },
         { id: 'qrCaption', type: 'text' },
         { id: 'useCustomQr', type: 'checkbox' },
         { id: 'qrSize', type: 'number' },
@@ -1992,7 +2049,35 @@
         { id: 'offsetY', type: 'number' }
       ];
 
+      function buildUpiUri(cfg) {
+        const pa = (cfg.upiId || '').trim();
+        if (!pa) return '';
+        const params = [`pa=${encodeURIComponent(pa)}`];
+        const pn = (cfg.upiName || '').trim();
+        if (pn) params.push(`pn=${encodeURIComponent(pn)}`);
+        const amNum = parseFloat(cfg.upiAmount);
+        if (!Number.isNaN(amNum) && amNum > 0) {
+          params.push(`am=${encodeURIComponent(String(amNum))}`);
+        }
+        params.push('cu=INR');
+        const tn = (cfg.upiNote || '').trim();
+        if (tn) params.push(`tn=${encodeURIComponent(tn)}`);
+        return `upi://pay?${params.join('&')}`;
+      }
+
       function updateConditionalUi() {
+        const isUpiMode = settings.qrMode === 'upi';
+        document.getElementById('qrUrlBox').style.display = isUpiMode ? 'none' : 'flex';
+        document.getElementById('upiBuilderBox').style.display = isUpiMode ? 'block' : 'none';
+        document.querySelectorAll('#qrModeSeg .seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.qrMode === (settings.qrMode || 'url'));
+        });
+        const previewEl = document.getElementById('upiGeneratedPreview');
+        if (previewEl) {
+          const uri = buildUpiUri(settings);
+          previewEl.textContent = uri || 'Enter UPI ID above (e.g. name@upi)';
+        }
+
         const isCustomFont = settings.fontFamily === '__custom__';
         document.getElementById('customFontWrap').style.opacity = isCustomFont ? '1' : '0.45';
         document.getElementById('customFont').disabled = !isCustomFont;
@@ -2069,6 +2154,11 @@
           if (RANGE_LABELS[id]) {
             const labelEl = document.getElementById(`${id}Val`);
             if (labelEl) labelEl.textContent = RANGE_LABELS[id](settings[id]);
+          }
+          if (settings.qrMode === 'upi' && ['upiId', 'upiName', 'upiAmount', 'upiNote'].includes(id)) {
+            const uri = buildUpiUri(settings);
+            settings.qrContent = uri;
+            document.getElementById('qrContent').value = uri;
           }
           updateConditionalUi();
           persistAndBroadcast();
@@ -2167,8 +2257,24 @@
       });
 
       /* =====================================================================
-         FLIP CONTROLS & POSITION GRID
+         QR MODE SWITCHER, FLIP CONTROLS & POSITION GRID
          ===================================================================== */
+      document.querySelectorAll('#qrModeSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.qrMode = btn.dataset.qrMode;
+          if (settings.qrMode === 'upi') {
+            const uri = buildUpiUri(settings);
+            if (uri) {
+              settings.qrContent = uri;
+              document.getElementById('qrContent').value = uri;
+            }
+          }
+          updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
       document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           settings.displayMode = btn.dataset.mode;

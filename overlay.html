@@ -811,6 +811,12 @@
         suffix: '',
 
         // QR
+        qrMode: 'url',
+        upiId: '',
+        upiName: '',
+        upiAmount: '',
+        upiNote: '',
+        showUpiId: true,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1245,12 +1251,24 @@
           el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false);
         }
 
-        // Show clean shortened domain/label under caption if URL-like
+        // Show clean UPI ID or shortened domain/label under caption
         const rawText = (cfg.qrContent || '').trim();
         let subText = '';
-        if (!cfg.useCustomQr && rawText) {
+        if (cfg.useCustomQr) {
+          if (cfg.qrMode === 'upi' && cfg.showUpiId !== false && (cfg.upiId || '').trim()) {
+            subText = `UPI: ${cfg.upiId.trim()}`;
+          }
+        } else if (rawText) {
           if (/^upi:\/\//i.test(rawText)) {
-            subText = 'UPI Payment';
+            let parsedPa = '';
+            try {
+              const qIdx = rawText.indexOf('?');
+              if (qIdx !== -1) {
+                parsedPa = new URLSearchParams(rawText.slice(qIdx + 1)).get('pa') || '';
+              }
+            } catch (_) {}
+            const displayId = (parsedPa || cfg.upiId || '').trim();
+            subText = (cfg.showUpiId !== false && displayId) ? `UPI: ${displayId}` : 'UPI Payment';
           } else if (/^https?:\/\//i.test(rawText)) {
             try {
               subText = new URL(rawText).hostname.replace(/^www\./, '');
