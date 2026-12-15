@@ -4,9 +4,9 @@ A self-contained HTML/CSS/JS stream overlay system for **OBS Studio**, with an o
 
 ## Files
 
-- **`index.html`** — Protected Control Website Hub with login lock, live goal & quick stream controls, mini preview, active sessions manager, **Logout** / **Logout Everyone (All Devices)**, and copyable OBS URL.
+- **`index.html`** — Public View-Only Website Hub with live goal & preview, top-right **Login Admin** button to unlock edits, active sessions manager, **Logout** / **Logout Everyone (All Devices)**, and copyable OBS URL.
 - **`overlay.html`** — Public, transparent 1920×1080-safe OBS Browser Source widget (stays unlocked so OBS works unattended) with a 3D flipping Goal / QR card, count-up + add/loss animations, confetti bursts, and a `GOAL REACHED 🎉` glow state.
-- **`admin.html`** — Locked dark control panel with live 16:9 preview, **Overlay ON/OFF**, **Edits ON/OFF** lock, per-element On/Off switches, goal counters, QR generator (`qrcodejs`) + custom QR upload, flip/easing controls, Google Fonts & styling, presets, JSON export/import, active sessions/logout-all, and hotkeys.
+- **`admin.html`** — Public View-Only by default (visitors can browse settings & live preview without changing anything); click **Login Admin** in the top-right to unlock all controls, **Overlay ON/OFF**, **Edits ON/OFF**, presets, JSON export/import, active sessions/logout-all, and hotkeys.
 - **`server.js`**, **`package.json`**, **`render.yaml`**, & **`start-website.bat`** — Zero-dependency Node.js server (`0.0.0.0:$PORT`, default `3456`) ready for local use or **Render.com** deployment. Relays live edits and commands via Server-Sent Events (SSE) with keepalive heartbeats.
 
 ---
@@ -26,7 +26,7 @@ A self-contained HTML/CSS/JS stream overlay system for **OBS Studio**, with an o
    - **Admin Panel (PC or phone):** `https://<your-app>.onrender.com/admin.html`
    - **OBS Browser Source (`1920×1080`):** `https://<your-app>.onrender.com/overlay.html`
 
-> **Login & Security:** `index.html` and `admin.html` require signing in (defaults: `FF@Mail.com` / `obs_FF`, customizable via `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables on Render). `overlay.html` stays public so OBS Studio can load it without logging in. Use **Logout Everyone** in the top bar or Security panel to immediately kick out all active browsers/devices.
+> **Public View-Only + Admin Login:** Anyone visiting `index.html` or `admin.html` sees the live stream goal and preview in **View-Only** mode (cannot edit anything). Click **Login Admin** in the top right and sign in (`FF@Mail.com` / `obs_FF`, customizable via `ADMIN_EMAIL` and `ADMIN_PASSWORD` env vars on Render) to unlock editing. Use **Logout Everyone** to immediately kick out all active admin browsers/devices back to View-Only mode.
 
 > **Note:** Render's Free tier uses an ephemeral filesystem (so `overlay-state.json` resets if the service spins down or redeploys). Use **Presets & OBS → Download JSON** in `admin.html` to save a backup of your theme/settings anytime.
 

@@ -737,13 +737,59 @@
       position: fixed;
       inset: 0;
       z-index: 200;
-      background:
-        radial-gradient(circle at 80% 15%, rgba(139, 92, 246, 0.2), transparent 45%),
-        rgba(9, 11, 18, 0.98);
+      background: rgba(5, 7, 12, 0.8);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
+    }
+
+    .view-only-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      background: rgba(245, 158, 11, 0.14);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .controls-column.is-view-only .view-only-banner {
+      display: flex;
+    }
+
+    .controls-column.is-view-only .tab-panel {
+      opacity: 0.58;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .badge-role {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    .badge-role.is-admin {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
     }
 
     .auth-lock-card {
@@ -798,13 +844,15 @@
 </head>
 <body>
   <!-- =====================================================================
-       LOGIN LOCK OVERLAY
+       LOGIN MODAL (opens from top-right "Login Admin" button)
        ===================================================================== -->
-  <div class="auth-lock-screen" id="adminAuthOverlay">
+  <div class="auth-lock-screen is-hidden-auth" id="adminAuthOverlay">
     <form class="auth-lock-card" id="adminLoginForm">
-      <div style="font-size: 24px; margin-bottom: 10px;">🔒</div>
-      <h2>Admin Panel Locked</h2>
-      <p class="auth-lock-sub">Sign in to edit your OBS Goal &amp; QR overlay settings.</p>
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+        <h2 style="margin: 0;">🔒 Login Admin</h2>
+        <button type="button" class="btn btn-sm" id="closeAdminLoginBtn">Close</button>
+      </div>
+      <p class="auth-lock-sub">Sign in to unlock editing for your OBS Goal &amp; QR overlay.</p>
       <div class="auth-error" id="adminAuthError">Invalid email or password.</div>
       <div class="field" style="margin-bottom: 12px;">
         <label class="field-label" for="adminLoginEmail">Email</label>
@@ -817,7 +865,7 @@
           <button type="button" id="adminTogglePassBtn" style="position: absolute; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; font-weight: 600;">Show</button>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Unlock Admin Panel</button>
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Sign In &amp; Unlock Edits</button>
       <div style="margin-top: 14px; font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
         <span>OBS <code>overlay.html</code> stays live.</span>
         <a href="index.html" style="color: #c4b5fd; text-decoration: none; font-weight: 600;">Website Hub →</a>
@@ -825,7 +873,7 @@
     </form>
   </div>
 
-  <div id="adminAppShell" class="is-hidden-auth">
+  <div id="adminAppShell">
   <!-- =====================================================================
        TOP HEADER & QUICK LIVE CONTROLS
        ===================================================================== -->
@@ -836,28 +884,30 @@
         <div class="brand-title">OBS Goal &amp; QR Overlay Admin</div>
         <div class="brand-sub" id="syncStatusText">Live sync via BroadcastChannel &amp; localStorage</div>
       </div>
+      <span class="badge-role" id="adminRoleBadge">View Only</span>
     </div>
 
     <div class="quick-actions">
-      <button class="btn btn-success btn-sm" id="overlayToggleBtn" title="Show or hide overlay on stream (O)">
+      <button class="btn btn-success btn-sm admin-quick-ctrl" id="overlayToggleBtn" title="Show or hide overlay on stream (O)">
         Overlay: ON
       </button>
-      <button class="btn btn-primary btn-sm" id="editLockBtn" title="Turn edits ON or OFF (E)">
+      <button class="btn btn-primary btn-sm admin-quick-ctrl" id="editLockBtn" title="Turn edits ON or OFF (E)">
         Edits: ON
       </button>
-      <button class="btn btn-sm" id="quickMinus1" title="Subtract 1">-1</button>
-      <button class="btn btn-success btn-sm" id="quickPlus1" title="Add 1 (+ / 1)">+1</button>
-      <button class="btn btn-success btn-sm" id="quickPlus10" title="Add 10 (2)">+10</button>
-      <button class="btn btn-success btn-sm" id="quickPlus100" title="Add 100">+100</button>
-      <button class="btn btn-primary btn-sm" id="quickFlip" title="Flip card now (F)">Flip Now</button>
+      <button class="btn btn-sm admin-quick-ctrl" id="quickMinus1" title="Subtract 1">-1</button>
+      <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus1" title="Add 1 (+ / 1)">+1</button>
+      <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus10" title="Add 10 (2)">+10</button>
+      <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus100" title="Add 100">+100</button>
+      <button class="btn btn-primary btn-sm admin-quick-ctrl" id="quickFlip" title="Flip card now (F)">Flip Now</button>
       <button class="btn btn-sm" id="quickCopyUrl">Copy Overlay URL</button>
       <a class="btn btn-sm" href="index.html" title="Website Hub">Hub</a>
-      <button class="btn btn-sm" id="adminLogoutBtn" title="Log out this browser">Logout</button>
-      <button class="btn btn-danger btn-sm" id="adminLogoutAllBtn" title="Log out all browsers/devices">Logout Everyone</button>
       <label class="pill-toggle" title="Enable keyboard shortcuts when not typing in inputs">
         <input type="checkbox" id="hotkeysToggle" checked />
         Hotkeys
       </label>
+      <button class="btn btn-primary btn-sm" id="openAdminLoginBtn" type="button">Login Admin</button>
+      <button class="btn btn-sm is-hidden-auth" id="adminLogoutBtn" title="Log out this browser">Logout</button>
+      <button class="btn btn-danger btn-sm is-hidden-auth" id="adminLogoutAllBtn" title="Log out all browsers/devices">Logout Everyone</button>
     </div>
   </header>
 
@@ -865,7 +915,11 @@
     <!-- =====================================================================
          LEFT COLUMN: TABBED SETTINGS PANEL
          ===================================================================== -->
-    <section class="controls-column" id="controlsColumn">
+    <section class="controls-column is-view-only" id="controlsColumn">
+      <div class="view-only-banner">
+        <span>Public View-Only Mode — You can inspect live settings, but cannot make changes.</span>
+        <button type="button" class="btn btn-sm btn-primary" id="bannerAdminLoginBtn">Login Admin</button>
+      </div>
       <div class="edit-locked-banner">
         <span>Editing is OFF (locked to prevent accidental changes during stream).</span>
         <button type="button" class="btn btn-sm btn-warning" id="unlockEditsInlineBtn">Turn Edits ON</button>
@@ -1434,7 +1488,7 @@
           </ol>
         </div>
 
-        <div class="section-card">
+        <div class="section-card is-hidden-auth" id="adminAccountSection">
           <h3 class="section-title">Account &amp; Active Sessions</h3>
           <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
             Signed in as <strong id="adminSignedInEmail" style="color: var(--text);">FF@Mail.com</strong>
@@ -1701,6 +1755,7 @@
       }
 
       function toggleOverlayVisible() {
+        if (!isAuthenticated) return;
         settings.overlayVisible = settings.overlayVisible === false;
         syncInputsFromSettings();
         persistAndBroadcast();
@@ -1708,6 +1763,7 @@
       }
 
       function toggleEditingEnabled() {
+        if (!isAuthenticated) return;
         editingEnabled = !editingEnabled;
         updateTopbarToggles();
         showToast(`Edits turned ${editingEnabled ? 'ON' : 'OFF'}`);
@@ -1741,6 +1797,9 @@
       }
 
       function persistAndBroadcast(skipServerPost = false) {
+        if (!skipServerPost && !isAuthenticated) {
+          return;
+        }
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         } catch (err) {
@@ -1769,6 +1828,7 @@
       }
 
       function sendCommand(command) {
+        if (!isAuthenticated) return;
         if (channel) {
           channel.postMessage({ type: 'command', command, ts: Date.now() });
         }
@@ -2345,23 +2405,61 @@
       });
 
       /* =====================================================================
-         AUTHENTICATION, LOGOUT & LOGOUT EVERYONE
+         AUTHENTICATION, PUBLIC VIEW-ONLY & LOGOUT EVERYONE
          ===================================================================== */
+      function openAdminLoginModal() {
+        document.getElementById('adminAuthError').classList.remove('is-visible');
+        document.getElementById('adminAuthOverlay').classList.remove('is-hidden-auth');
+        document.getElementById('adminLoginEmail').focus();
+      }
+
+      function closeAdminLoginModal() {
+        document.getElementById('adminAuthOverlay').classList.add('is-hidden-auth');
+      }
+
+      document.getElementById('openAdminLoginBtn').addEventListener('click', openAdminLoginModal);
+      document.getElementById('bannerAdminLoginBtn').addEventListener('click', openAdminLoginModal);
+      document.getElementById('closeAdminLoginBtn').addEventListener('click', closeAdminLoginModal);
+      document.getElementById('adminAuthOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'adminAuthOverlay') closeAdminLoginModal();
+      });
+
       function setAdminUnlocked(unlocked, emailText = 'FF@Mail.com') {
         isAuthenticated = Boolean(unlocked);
-        document.getElementById('adminAuthOverlay').classList.toggle('is-hidden-auth', isAuthenticated);
-        document.getElementById('adminAppShell').classList.toggle('is-hidden-auth', !isAuthenticated);
+
+        const roleBadge = document.getElementById('adminRoleBadge');
+        roleBadge.textContent = isAuthenticated ? `Admin: ${emailText}` : 'View Only';
+        roleBadge.classList.toggle('is-admin', isAuthenticated);
+
+        controlsColumn.classList.toggle('is-view-only', !isAuthenticated);
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.inert = !isAuthenticated;
+        });
+
+        document.querySelectorAll('.admin-quick-ctrl').forEach((btn) => {
+          btn.disabled = !isAuthenticated;
+        });
+        document.getElementById('previewFlipBtn').disabled = !isAuthenticated;
+
+        document.getElementById('openAdminLoginBtn').classList.toggle('is-hidden-auth', isAuthenticated);
+        document.getElementById('adminLogoutBtn').classList.toggle('is-hidden-auth', !isAuthenticated);
+        document.getElementById('adminLogoutAllBtn').classList.toggle('is-hidden-auth', !isAuthenticated);
+        document.getElementById('adminAccountSection').classList.toggle('is-hidden-auth', !isAuthenticated);
+
         if (isAuthenticated) {
+          closeAdminLoginModal();
           document.getElementById('adminSignedInEmail').textContent = emailText;
-          resizePreviewIframe();
           refreshAdminSessions();
         }
       }
 
       function lockAdminPanel() {
         try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
+        const wasAuthed = isAuthenticated;
         setAdminUnlocked(false);
-        showToast('Session logged out');
+        if (wasAuthed) {
+          showToast('Switched to View-Only (logged out)');
+        }
       }
 
       async function refreshAdminSessions() {
@@ -2498,6 +2596,8 @@
                 settings = { ...DEFAULT_SETTINGS, ...msg.payload };
                 syncInputsFromSettings();
                 persistAndBroadcast(true);
+              } else if (msg.type === 'command' && previewFrame.contentWindow) {
+                previewFrame.contentWindow.postMessage({ type: 'command', command: msg.command }, '*');
               }
             } catch (_) {}
           };
@@ -2510,6 +2610,7 @@
       syncInputsFromSettings();
       renderPresets();
       updateTopbarToggles();
+      setAdminUnlocked(false);
       persistAndBroadcast(true);
 
       (async () => {
@@ -2521,11 +2622,11 @@
               serverSyncEnabled = true;
               document.getElementById('syncStatusText').textContent =
                 'Server Auth + Live Sync Active';
+              hydrateFromServerState();
               const authRes = await fetch('/api/auth/status');
               const authData = authRes.ok ? await authRes.json() : null;
               if (authData && authData.authenticated) {
                 setAdminUnlocked(true, authData.email || 'FF@Mail.com');
-                hydrateFromServerState();
               } else {
                 setAdminUnlocked(false);
               }

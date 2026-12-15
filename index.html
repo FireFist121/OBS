@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Goal & QR Overlay — Control Website</title>
+  <title>OBS Goal & QR Overlay — Website</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -45,121 +45,6 @@
     .is-hidden { display: none !important; }
 
     /* =====================================================================
-       LOGIN GATE
-       ===================================================================== */
-    .auth-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    .auth-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-    }
-
-    .auth-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(139, 92, 246, 0.16);
-      border: 1px solid rgba(139, 92, 246, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      margin-bottom: 14px;
-    }
-
-    .auth-card h1 {
-      margin: 0 0 6px 0;
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .auth-sub {
-      margin: 0 0 20px 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    input[type="email"],
-    input[type="password"],
-    input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--input);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      outline: none;
-    }
-
-    input:focus { border-color: var(--accent); }
-
-    .eye-btn {
-      position: absolute;
-      right: 8px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 6px;
-    }
-
-    .auth-error {
-      display: none;
-      margin-bottom: 12px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-
-    .auth-error.is-visible { display: block; }
-
-    .auth-footer-note {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    /* =====================================================================
        BUTTONS & BADGES
        ===================================================================== */
     .btn {
@@ -176,17 +61,18 @@
       font-size: 13px;
       text-decoration: none;
       cursor: pointer;
-      transition: background 140ms ease, border-color 140ms ease;
+      transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
     }
 
-    .btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-success { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
-    .btn-success:hover { background: rgba(34, 197, 94, 0.26); }
+    .btn-success:hover:not(:disabled) { background: rgba(34, 197, 94, 0.26); }
     .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
 
     .badge {
       display: inline-flex;
@@ -201,6 +87,12 @@
       color: var(--muted);
     }
 
+    .badge-warn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
     .dot {
       width: 8px;
       height: 8px;
@@ -212,7 +104,7 @@
     .badge.is-live { color: #bbf7d0; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
 
     /* =====================================================================
-       DASHBOARD LAYOUT
+       TOPBAR & DASHBOARD
        ===================================================================== */
     .topbar {
       position: sticky;
@@ -224,7 +116,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 14px 24px;
-      background: rgba(9, 11, 18, 0.88);
+      background: rgba(9, 11, 18, 0.9);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
@@ -232,7 +124,7 @@
     .top-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -249,10 +141,31 @@
       gap: 8px;
     }
 
+    .view-only-banner {
+      max-width: 1240px;
+      margin: 18px auto 0 auto;
+      padding: 0 24px;
+    }
+
+    .view-only-banner-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
     .dashboard {
       max-width: 1240px;
       margin: 0 auto;
-      padding: 24px;
+      padding: 20px 24px 28px 24px;
       display: grid;
       grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 0.85fr);
       gap: 20px;
@@ -415,16 +328,117 @@
       font-size: 12.5px;
     }
 
-    .session-meta {
-      color: var(--muted);
-      font-size: 11.5px;
+    .session-meta { color: var(--muted); font-size: 11.5px; }
+
+    /* =====================================================================
+       LOGIN MODAL
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 7, 12, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
+
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .auth-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .auth-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .auth-sub {
+      margin: 0 0 18px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+    }
+
+    .auth-error {
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .auth-error.is-visible { display: block; }
 
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      z-index: 100;
+      z-index: 250;
       padding: 10px 14px;
       border-radius: 9px;
       background: #1e293b;
@@ -441,14 +455,114 @@
   </style>
 </head>
 <body>
+  <header class="topbar">
+    <div class="top-left">
+      <h1>OBS Goal &amp; QR Overlay</h1>
+      <div class="badge" id="serverBadge">
+        <span class="dot"></span>
+        <span id="serverBadgeText">Checking sync...</span>
+      </div>
+      <span class="badge badge-warn" id="roleBadge">View Only</span>
+    </div>
+
+    <div class="top-actions">
+      <a class="btn btn-sm" href="admin.html">Admin Panel</a>
+      <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Overlay ↗</a>
+      <button class="btn btn-primary btn-sm" id="openLoginBtn" type="button">Login Admin</button>
+      <button class="btn btn-sm is-hidden" id="logoutBtn" type="button">Logout</button>
+      <button class="btn btn-danger btn-sm is-hidden" id="logoutAllBtn" type="button">Logout Everyone</button>
+    </div>
+  </header>
+
+  <div class="view-only-banner" id="viewOnlyBanner">
+    <div class="view-only-banner-inner">
+      <span>Public View-Only Mode — You can watch live progress, but editing is locked.</span>
+      <button class="btn btn-primary btn-sm" id="bannerLoginBtn" type="button">Login Admin</button>
+    </div>
+  </div>
+
+  <main class="dashboard">
+    <div class="stack">
+      <!-- Quick Live Controls -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Stream Goal Status &amp; Controls</h2>
+          <button class="btn btn-sm btn-success" id="hubOverlayToggleBtn" type="button" disabled>Overlay: ON</button>
+        </div>
+
+        <div class="goal-summary">
+          <div class="goal-summary-top">
+            <span class="goal-summary-label" id="hubGoalLabel">GOAL</span>
+            <span class="goal-summary-nums" id="hubGoalNums">0 / 0</span>
+          </div>
+          <div class="mini-bar-row">
+            <div class="mini-track"><div class="mini-fill" id="hubMiniFill"></div></div>
+            <div class="mini-pct" id="hubMiniPct">0%</div>
+          </div>
+        </div>
+
+        <div class="btn-grid">
+          <button class="btn btn-danger btn-sm admin-only-btn" data-delta="-10" type="button" disabled>-10</button>
+          <button class="btn btn-danger btn-sm admin-only-btn" data-delta="-1" type="button" disabled>-1</button>
+          <button class="btn btn-success btn-sm admin-only-btn" data-delta="1" type="button" disabled>+1</button>
+          <button class="btn btn-success btn-sm admin-only-btn" data-delta="10" type="button" disabled>+10</button>
+          <button class="btn btn-success btn-sm admin-only-btn" data-delta="100" type="button" disabled>+100</button>
+          <button class="btn btn-primary btn-sm admin-only-btn" id="hubFlipBtn" type="button" disabled>Flip Card Now</button>
+          <button class="btn btn-sm admin-only-btn" id="hubConfettiBtn" type="button" disabled>Confetti 🎉</button>
+          <a class="btn btn-sm" href="admin.html">Open Admin Panel →</a>
+        </div>
+      </section>
+
+      <!-- Active Sessions & Security (Visible when logged in as admin) -->
+      <section class="card is-hidden" id="sessionsCard">
+        <div class="card-header">
+          <h2>Admin Security &amp; Active Sessions</h2>
+          <button class="btn btn-sm" id="refreshSessionsBtn" type="button">Refresh</button>
+        </div>
+        <div class="session-list" id="sessionList"></div>
+        <div class="btn-grid">
+          <button class="btn btn-sm" id="logoutCardBtn" type="button">Logout This Device</button>
+          <button class="btn btn-danger btn-sm" id="logoutAllCardBtn" type="button">Logout Everyone (All Devices)</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <!-- Live Preview -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Live Overlay Preview</h2>
+          <span class="badge">1920×1080 Stage</span>
+        </div>
+        <div class="preview-wrap" id="hubPreviewWrap">
+          <iframe id="hubPreviewFrame" src="overlay.html?preview=1" title="Overlay Live Preview"></iframe>
+        </div>
+      </section>
+
+      <!-- OBS Browser Source Setup -->
+      <section class="card">
+        <div class="card-header">
+          <h2>OBS Browser Source URL</h2>
+        </div>
+        <div class="url-box" id="overlayUrlBox"></div>
+        <div class="btn-grid">
+          <button class="btn btn-primary btn-sm" id="copyUrlBtn" type="button">Copy OBS URL</button>
+          <button class="btn btn-sm" id="downloadBackupBtn" type="button">Download Backup JSON</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
   <!-- =====================================================================
-       LOGIN GATE (protects website hub & admin access)
+       LOGIN MODAL
        ===================================================================== -->
-  <section class="auth-screen" id="authScreen">
+  <div class="modal-backdrop is-hidden" id="loginModal">
     <form class="auth-card" id="loginForm">
-      <div class="auth-icon">🔒</div>
-      <h1>Sign in to Control Website</h1>
-      <p class="auth-sub">Enter your admin credentials to manage your stream overlay and live goals.</p>
+      <div class="auth-head">
+        <h2>🔒 Login Admin</h2>
+        <button type="button" class="btn btn-sm" id="closeLoginModalBtn">Close</button>
+      </div>
+      <p class="auth-sub">Sign in with your admin email and password to unlock editing.</p>
 
       <div class="auth-error" id="authError">Invalid email or password.</div>
 
@@ -466,113 +580,9 @@
       </div>
 
       <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
-        Unlock Control Website
+        Sign In &amp; Unlock Edits
       </button>
-
-      <div class="auth-footer-note">
-        <strong>OBS Browser Source stays live:</strong> <code>overlay.html</code> remains accessible for OBS Studio without signing in.
-      </div>
     </form>
-  </section>
-
-  <!-- =====================================================================
-       AUTHENTICATED CONTROL WEBSITE HUB
-       ===================================================================== -->
-  <div id="hubView" class="is-hidden">
-    <header class="topbar">
-      <div class="top-left">
-        <h1>OBS Goal &amp; QR Control Website</h1>
-        <div class="badge" id="serverBadge">
-          <span class="dot"></span>
-          <span id="serverBadgeText">Checking sync...</span>
-        </div>
-        <span class="badge" id="userBadge">Signed in</span>
-      </div>
-
-      <div class="top-actions">
-        <a class="btn btn-primary btn-sm" href="admin.html">Open Full Admin Panel</a>
-        <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Overlay ↗</a>
-        <button class="btn btn-sm" id="logoutBtn" type="button">Logout</button>
-        <button class="btn btn-danger btn-sm" id="logoutAllBtn" type="button">Logout Everyone</button>
-      </div>
-    </header>
-
-    <main class="dashboard">
-      <div class="stack">
-        <!-- Quick Live Controls -->
-        <section class="card">
-          <div class="card-header">
-            <h2>Quick Stream Controls</h2>
-            <button class="btn btn-sm btn-success" id="hubOverlayToggleBtn" type="button">Overlay: ON</button>
-          </div>
-
-          <div class="goal-summary">
-            <div class="goal-summary-top">
-              <span class="goal-summary-label" id="hubGoalLabel">GOAL</span>
-              <span class="goal-summary-nums" id="hubGoalNums">0 / 0</span>
-            </div>
-            <div class="mini-bar-row">
-              <div class="mini-track"><div class="mini-fill" id="hubMiniFill"></div></div>
-              <div class="mini-pct" id="hubMiniPct">0%</div>
-            </div>
-          </div>
-
-          <div class="btn-grid">
-            <button class="btn btn-danger btn-sm" data-delta="-10" type="button">-10</button>
-            <button class="btn btn-danger btn-sm" data-delta="-1" type="button">-1</button>
-            <button class="btn btn-success btn-sm" data-delta="1" type="button">+1</button>
-            <button class="btn btn-success btn-sm" data-delta="10" type="button">+10</button>
-            <button class="btn btn-success btn-sm" data-delta="100" type="button">+100</button>
-            <button class="btn btn-primary btn-sm" id="hubFlipBtn" type="button">Flip Card Now</button>
-            <button class="btn btn-sm" id="hubConfettiBtn" type="button">Confetti 🎉</button>
-            <a class="btn btn-sm" href="admin.html">Customize Style &amp; QR →</a>
-          </div>
-        </section>
-
-        <!-- Active Sessions & Security -->
-        <section class="card">
-          <div class="card-header">
-            <h2>Security &amp; Active Sessions</h2>
-            <button class="btn btn-sm" id="refreshSessionsBtn" type="button">Refresh</button>
-          </div>
-          <div class="session-list" id="sessionList">
-            <div class="session-item">
-              <span>Current Browser Session</span>
-              <span class="session-meta">Active</span>
-            </div>
-          </div>
-          <div class="btn-grid">
-            <button class="btn btn-sm" id="logoutCardBtn" type="button">Logout This Device</button>
-            <button class="btn btn-danger btn-sm" id="logoutAllCardBtn" type="button">Logout Everyone (All Devices)</button>
-          </div>
-        </section>
-      </div>
-
-      <div class="stack">
-        <!-- Live Preview -->
-        <section class="card">
-          <div class="card-header">
-            <h2>Live Overlay Preview</h2>
-            <span class="badge" id="hubPreviewStatus">1920×1080 Stage</span>
-          </div>
-          <div class="preview-wrap" id="hubPreviewWrap">
-            <iframe id="hubPreviewFrame" src="overlay.html?preview=1" title="Overlay Live Preview"></iframe>
-          </div>
-        </section>
-
-        <!-- OBS Browser Source Setup -->
-        <section class="card">
-          <div class="card-header">
-            <h2>OBS Browser Source URL</h2>
-          </div>
-          <div class="url-box" id="overlayUrlBox"></div>
-          <div class="btn-grid">
-            <button class="btn btn-primary btn-sm" id="copyUrlBtn" type="button">Copy OBS URL</button>
-            <button class="btn btn-sm" id="downloadBackupBtn" type="button">Download Backup JSON</button>
-          </div>
-        </section>
-      </div>
-    </main>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -587,9 +597,8 @@
       const LOCAL_AUTH_KEY = 'obs_admin_local_auth_v1';
       const LOCAL_AUTH_EPOCH_KEY = 'obs_admin_local_epoch_v1';
 
-      // Offline/file:// fallback credential verifier (SHA-256 of password)
       const FALLBACK_EMAIL = 'ff@mail.com';
-      const FALLBACK_PASS_PLAIN = 'obs_FF';
+      const FALLBACK_PASS = 'obs_FF';
 
       const DEFAULT_SETTINGS = {
         overlayVisible: true,
@@ -599,6 +608,7 @@
       };
 
       let serverMode = false;
+      let isAdmin = false;
       let settings = loadLocalSettings();
       const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL_NAME) : null;
       const previewWrap = document.getElementById('hubPreviewWrap');
@@ -622,15 +632,46 @@
         return { ...DEFAULT_SETTINGS };
       }
 
-      function setLockedView(isAuthed, emailText = 'FF@Mail.com') {
-        document.getElementById('authScreen').classList.toggle('is-hidden', isAuthed);
-        document.getElementById('hubView').classList.toggle('is-hidden', !isAuthed);
-        if (isAuthed) {
-          document.getElementById('userBadge').textContent = emailText;
-          resizePreview();
-          updateHubSummary();
+      function applyAuthState(authed, emailText = 'FF@Mail.com') {
+        isAdmin = Boolean(authed);
+
+        const roleBadge = document.getElementById('roleBadge');
+        roleBadge.textContent = isAdmin ? `Admin: ${emailText}` : 'View Only';
+        roleBadge.classList.toggle('badge-warn', !isAdmin);
+        roleBadge.classList.toggle('is-live', isAdmin);
+
+        document.getElementById('openLoginBtn').classList.toggle('is-hidden', isAdmin);
+        document.getElementById('viewOnlyBanner').classList.toggle('is-hidden', isAdmin);
+        document.getElementById('logoutBtn').classList.toggle('is-hidden', !isAdmin);
+        document.getElementById('logoutAllBtn').classList.toggle('is-hidden', !isAdmin);
+        document.getElementById('sessionsCard').classList.toggle('is-hidden', !isAdmin);
+
+        document.getElementById('hubOverlayToggleBtn').disabled = !isAdmin;
+        document.querySelectorAll('.admin-only-btn').forEach((btn) => {
+          btn.disabled = !isAdmin;
+        });
+
+        if (isAdmin) {
+          refreshSessions();
         }
       }
+
+      function openLoginModal() {
+        document.getElementById('authError').classList.remove('is-visible');
+        document.getElementById('loginModal').classList.remove('is-hidden');
+        document.getElementById('loginEmail').focus();
+      }
+
+      function closeLoginModal() {
+        document.getElementById('loginModal').classList.add('is-hidden');
+      }
+
+      document.getElementById('openLoginBtn').addEventListener('click', openLoginModal);
+      document.getElementById('bannerLoginBtn').addEventListener('click', openLoginModal);
+      document.getElementById('closeLoginModalBtn').addEventListener('click', closeLoginModal);
+      document.getElementById('loginModal').addEventListener('click', (e) => {
+        if (e.target.id === 'loginModal') closeLoginModal();
+      });
 
       function resizePreview() {
         const w = previewWrap.clientWidth;
@@ -643,6 +684,7 @@
       } else {
         window.addEventListener('resize', resizePreview);
       }
+      resizePreview();
 
       function updateHubSummary() {
         const cur = Number(settings.current) || 0;
@@ -667,6 +709,7 @@
       }
 
       async function saveAndSyncSettings() {
+        if (!isAdmin) return;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         } catch (_) {}
@@ -688,6 +731,7 @@
       }
 
       async function sendCommand(command) {
+        if (!isAdmin) return;
         if (channel) {
           channel.postMessage({ type: 'command', command, ts: Date.now() });
         }
@@ -711,12 +755,8 @@
 
       function handleRevokedSession() {
         try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
-        if (eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-        setLockedView(false);
-        showToast('Session logged out');
+        applyAuthState(false);
+        showToast('Switched to View-Only (logged out)');
       }
 
       function formatTimeAgo(ts) {
@@ -724,14 +764,14 @@
         if (diffSec < 60) return `${diffSec}s ago`;
         const min = Math.floor(diffSec / 60);
         if (min < 60) return `${min}m ago`;
-        const hr = Math.floor(min / 60);
-        return `${hr}h ago`;
+        return `${Math.floor(min / 60)}h ago`;
       }
 
       async function refreshSessions() {
+        if (!isAdmin) return;
         const listEl = document.getElementById('sessionList');
         if (!serverMode) {
-          listEl.innerHTML = '<div class="session-item"><span>Local Browser Session</span><span class="session-meta">Active (file:// mode)</span></div>';
+          listEl.innerHTML = '<div class="session-item"><span>Local Browser Session</span><span class="session-meta">Active</span></div>';
           return;
         }
         try {
@@ -745,9 +785,8 @@
           data.sessions.forEach((s) => {
             const row = document.createElement('div');
             row.className = 'session-item';
-            const left = document.createElement('div');
-            left.innerHTML = `<strong></strong> <span class="session-meta"></span>`;
-            left.querySelector('strong').textContent = s.device + (s.isCurrent ? ' (This Device)' : '');
+            const left = document.createElement('strong');
+            left.textContent = s.device + (s.isCurrent ? ' (This Device)' : '');
             const right = document.createElement('span');
             right.className = 'session-meta';
             right.textContent = `Active ${formatTimeAgo(s.lastSeen)}`;
@@ -765,32 +804,15 @@
           try {
             const msg = JSON.parse(ev.data);
             if (msg.type === 'auth_revoked') {
-              handleRevokedSession();
+              if (isAdmin) handleRevokedSession();
             } else if (msg.type === 'settings' && msg.payload) {
               settings = { ...DEFAULT_SETTINGS, ...msg.payload };
               updateHubSummary();
+            } else if (msg.type === 'command' && previewFrame.contentWindow) {
+              previewFrame.contentWindow.postMessage({ type: 'command', command: msg.command }, '*');
             }
           } catch (_) {}
         };
-      }
-
-      async function onAuthenticated(email) {
-        setLockedView(true, email);
-        if (serverMode) {
-          try {
-            const r = await fetch('/api/state');
-            const st = r.ok ? await r.json() : null;
-            if (st && st.settings) {
-              settings = { ...DEFAULT_SETTINGS, ...st.settings };
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
-              updateHubSummary();
-            }
-          } catch (_) {}
-          refreshSessions();
-          connectHubSse();
-        } else {
-          refreshSessions();
-        }
       }
 
       /* Login Form */
@@ -823,18 +845,22 @@
               return;
             }
             document.getElementById('loginPassword').value = '';
-            onAuthenticated(data.email || email);
+            closeLoginModal();
+            applyAuthState(true, data.email || email);
+            showToast('Admin unlocked');
           } catch (_) {
             errEl.textContent = 'Connection error. Please retry.';
             errEl.classList.add('is-visible');
           }
         } else {
-          if (email.toLowerCase() === FALLBACK_EMAIL && password === FALLBACK_PASS_PLAIN) {
+          if (email.toLowerCase() === FALLBACK_EMAIL && password === FALLBACK_PASS) {
             const epoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
             localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, epoch);
             sessionStorage.setItem(LOCAL_AUTH_KEY, epoch);
             document.getElementById('loginPassword').value = '';
-            onAuthenticated('FF@Mail.com');
+            closeLoginModal();
+            applyAuthState(true, 'FF@Mail.com');
+            showToast('Admin unlocked');
           } else {
             errEl.textContent = 'Invalid email or password.';
             errEl.classList.add('is-visible');
@@ -850,7 +876,7 @@
       }
 
       async function doLogoutEveryone() {
-        if (!confirm('Log out EVERY active browser and device from the Admin website? (OBS Overlay keeps running)')) {
+        if (!confirm('Log out EVERY active browser and device from Admin? (Public view & OBS Overlay stay live)')) {
           return;
         }
         if (serverMode) {
@@ -861,7 +887,7 @@
           if (channel) channel.postMessage({ type: 'auth_revoked', epoch: nextEpoch });
         }
         handleRevokedSession();
-        showToast('Logged out from all devices');
+        showToast('Logged out all devices');
       }
 
       document.getElementById('logoutBtn').addEventListener('click', doLogout);
@@ -873,6 +899,7 @@
       /* Quick Actions */
       document.querySelectorAll('[data-delta]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (!isAdmin) return;
           const delta = Number(btn.dataset.delta);
           settings.current = Math.max(0, Number((Number(settings.current || 0) + delta).toFixed(2)));
           saveAndSyncSettings();
@@ -880,6 +907,7 @@
       });
 
       document.getElementById('hubOverlayToggleBtn').addEventListener('click', () => {
+        if (!isAdmin) return;
         settings.overlayVisible = settings.overlayVisible === false;
         saveAndSyncSettings();
         showToast(`Overlay turned ${settings.overlayVisible ? 'ON' : 'OFF'}`);
@@ -910,7 +938,7 @@
       if (channel) {
         channel.onmessage = (ev) => {
           if (ev.data && ev.data.type === 'auth_revoked') {
-            handleRevokedSession();
+            if (isAdmin) handleRevokedSession();
           } else if (ev.data && ev.data.type === 'settings' && ev.data.payload) {
             settings = { ...DEFAULT_SETTINGS, ...ev.data.payload };
             updateHubSummary();
@@ -924,8 +952,9 @@
         }
       });
 
-      /* Boot: check server health + auth status */
+      /* Boot: public view loads immediately; check if already authenticated as admin */
       async function boot() {
+        updateHubSummary();
         const badge = document.getElementById('serverBadge');
         const badgeText = document.getElementById('serverBadgeText');
 
@@ -936,14 +965,22 @@
             if (hData && hData.obsOverlayServer) {
               serverMode = true;
               badge.classList.add('is-live');
-              badgeText.textContent = 'Server Auth & Live Sync Active';
+              badgeText.textContent = 'Server Live Sync Active';
+
+              const stRes = await fetch('/api/state');
+              const stData = stRes.ok ? await stRes.json() : null;
+              if (stData && stData.settings) {
+                settings = { ...DEFAULT_SETTINGS, ...stData.settings };
+                updateHubSummary();
+              }
+              connectHubSse();
 
               const authRes = await fetch('/api/auth/status');
               const authData = authRes.ok ? await authRes.json() : null;
               if (authData && authData.authenticated) {
-                onAuthenticated(authData.email || 'FF@Mail.com');
+                applyAuthState(true, authData.email || 'FF@Mail.com');
               } else {
-                setLockedView(false);
+                applyAuthState(false);
               }
               return;
             }
@@ -953,9 +990,9 @@
         badgeText.textContent = 'Local File Mode';
         const curEpoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
         if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
-          onAuthenticated('FF@Mail.com');
+          applyAuthState(true, 'FF@Mail.com');
         } else {
-          setLockedView(false);
+          applyAuthState(false);
         }
       }
 
