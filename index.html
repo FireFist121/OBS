@@ -467,7 +467,7 @@
 
     <div class="top-actions">
       <a class="btn btn-sm" href="admin.html">Admin Panel</a>
-      <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Overlay ↗</a>
+      <a class="btn btn-sm is-hidden" id="openOverlayLink" href="overlay.html" target="_blank" rel="noopener">Open Overlay ↗</a>
       <button class="btn btn-primary btn-sm" id="openLoginBtn" type="button">Login Admin</button>
       <button class="btn btn-sm is-hidden" id="logoutBtn" type="button">Logout</button>
       <button class="btn btn-danger btn-sm is-hidden" id="logoutAllBtn" type="button">Logout Everyone</button>
@@ -539,8 +539,8 @@
         </div>
       </section>
 
-      <!-- OBS Browser Source Setup -->
-      <section class="card">
+      <!-- OBS Browser Source Setup (Admin only) -->
+      <section class="card is-hidden" id="obsUrlCard">
         <div class="card-header">
           <h2>OBS Browser Source URL</h2>
         </div>
@@ -642,9 +642,11 @@
 
         document.getElementById('openLoginBtn').classList.toggle('is-hidden', isAdmin);
         document.getElementById('viewOnlyBanner').classList.toggle('is-hidden', isAdmin);
+        document.getElementById('openOverlayLink').classList.toggle('is-hidden', !isAdmin);
         document.getElementById('logoutBtn').classList.toggle('is-hidden', !isAdmin);
         document.getElementById('logoutAllBtn').classList.toggle('is-hidden', !isAdmin);
         document.getElementById('sessionsCard').classList.toggle('is-hidden', !isAdmin);
+        document.getElementById('obsUrlCard').classList.toggle('is-hidden', !isAdmin);
 
         document.getElementById('hubOverlayToggleBtn').disabled = !isAdmin;
         document.querySelectorAll('.admin-only-btn').forEach((btn) => {

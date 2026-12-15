@@ -899,7 +899,7 @@
       <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus10" title="Add 10 (2)">+10</button>
       <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus100" title="Add 100">+100</button>
       <button class="btn btn-primary btn-sm admin-quick-ctrl" id="quickFlip" title="Flip card now (F)">Flip Now</button>
-      <button class="btn btn-sm" id="quickCopyUrl">Copy Overlay URL</button>
+      <button class="btn btn-sm is-hidden-auth" id="quickCopyUrl">Copy Overlay URL</button>
       <a class="btn btn-sm" href="index.html" title="Website Hub">Hub</a>
       <label class="pill-toggle" title="Enable keyboard shortcuts when not typing in inputs">
         <input type="checkbox" id="hotkeysToggle" checked />
@@ -1472,7 +1472,7 @@
           </div>
         </div>
 
-        <div class="section-card">
+        <div class="section-card is-hidden-auth" id="obsSetupSection">
           <h3 class="section-title">OBS Studio Setup</h3>
           <div class="field">
             <label class="field-label">Overlay URL</label>
@@ -1543,7 +1543,7 @@
           <span id="previewStats">0 / 0 (0%)</span>
           <div style="display: flex; gap: 6px;">
             <button class="btn btn-sm" id="previewFlipBtn">Flip Preview</button>
-            <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Standalone ↗</a>
+            <a class="btn btn-sm is-hidden-auth" id="openStandaloneLink" href="overlay.html" target="_blank" rel="noopener">Open Standalone ↗</a>
           </div>
         </div>
       </div>
@@ -2442,6 +2442,9 @@
         document.getElementById('previewFlipBtn').disabled = !isAuthenticated;
 
         document.getElementById('openAdminLoginBtn').classList.toggle('is-hidden-auth', isAuthenticated);
+        document.getElementById('quickCopyUrl').classList.toggle('is-hidden-auth', !isAuthenticated);
+        document.getElementById('obsSetupSection').classList.toggle('is-hidden-auth', !isAuthenticated);
+        document.getElementById('openStandaloneLink').classList.toggle('is-hidden-auth', !isAuthenticated);
         document.getElementById('adminLogoutBtn').classList.toggle('is-hidden-auth', !isAuthenticated);
         document.getElementById('adminLogoutAllBtn').classList.toggle('is-hidden-auth', !isAuthenticated);
         document.getElementById('adminAccountSection').classList.toggle('is-hidden-auth', !isAuthenticated);
