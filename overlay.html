@@ -706,6 +706,31 @@
       flex: 0 1 auto;
       align-items: center;
     }
+
+    /* Centered prominent styling when Back Face is "UPI Text Only" */
+    .card-scene.is-upi-only .qr-layout {
+      flex-direction: column;
+      text-align: center;
+      gap: 6px;
+    }
+    .card-scene.is-upi-only .qr-text-col {
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .card-scene.is-upi-only .qr-caption {
+      font-size: calc(var(--font-size) * 0.65);
+      opacity: 0.8;
+    }
+    .card-scene.is-upi-only .qr-sub {
+      font-size: calc(var(--font-size) * 1.06);
+      font-weight: 800;
+      opacity: 1;
+      color: var(--accent-color);
+      filter: brightness(1.22);
+      letter-spacing: 0.04em;
+      max-width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -811,8 +836,8 @@
         suffix: '',
 
         // QR
+        backMode: 'both', // 'qr' | 'upi' | 'both'
         upiText: '',
-        showUpiText: true,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1242,6 +1267,13 @@
          QR CODE RENDERING (qrcodejs + custom image fallback)
          ===================================================================== */
       function updateQrCode(cfg) {
+        const mode = cfg.backMode || 'both';
+        const showQrBox = mode !== 'upi';
+        const showUpi = mode !== 'qr';
+
+        el.qrFrame.classList.toggle('is-hidden', !showQrBox);
+        el.cardScene.classList.toggle('is-upi-only', mode === 'upi');
+
         el.qrCaption.textContent = cfg.qrCaption || 'Scan to support';
         el.qrCaption.classList.toggle('is-hidden', cfg.showQrCaption === false);
 
@@ -1249,16 +1281,20 @@
         const customUpiText = (cfg.upiText || '').trim();
         let subText = '';
 
-        if (cfg.showUpiText !== false && customUpiText) {
-          subText = customUpiText;
-        } else if (!cfg.useCustomQr && rawText) {
-          if (/^upi:\/\//i.test(rawText)) {
-            subText = 'UPI Payment';
-          } else if (/^https?:\/\//i.test(rawText)) {
-            try {
-              subText = new URL(rawText).hostname.replace(/^www\./, '');
-            } catch (_) {
-              subText = '';
+        if (showUpi) {
+          if (customUpiText) {
+            subText = customUpiText;
+          } else if (mode === 'upi') {
+            subText = 'Enter UPI Text';
+          } else if (!cfg.useCustomQr && rawText) {
+            if (/^upi:\/\//i.test(rawText)) {
+              subText = 'UPI Payment';
+            } else if (/^https?:\/\//i.test(rawText)) {
+              try {
+                subText = new URL(rawText).hostname.replace(/^www\./, '');
+              } catch (_) {
+                subText = '';
+              }
             }
           }
         }
@@ -1268,6 +1304,8 @@
         if (el.qrTextCol) {
           el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false && !subText);
         }
+
+        if (!showQrBox) return;
 
         const sig = JSON.stringify({
           useCustom: Boolean(cfg.useCustomQr),

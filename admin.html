@@ -1085,7 +1085,16 @@
         <div class="section-card">
           <h3 class="section-title">QR Content &amp; UPI Text</h3>
 
-          <div class="field">
+          <div class="field" style="margin-bottom: 12px;">
+            <label class="field-label">Back Face Display</label>
+            <div class="segmented" id="backModeSeg">
+              <button type="button" class="seg-btn" data-back-mode="qr">QR Only</button>
+              <button type="button" class="seg-btn" data-back-mode="upi">UPI Text Only</button>
+              <button type="button" class="seg-btn" data-back-mode="both">QR + UPI Both</button>
+            </div>
+          </div>
+
+          <div class="field" id="qrContentWrap">
             <label class="field-label" for="qrContent">QR Content (URL / UPI / Text)</label>
             <input
               type="text"
@@ -1099,21 +1108,10 @@
               <label class="field-label" for="qrCaption">Caption Text</label>
               <input type="text" id="qrCaption" placeholder="Scan to support" />
             </div>
-            <div class="field">
-              <label class="field-label" for="upiText">UPI Text (Optional)</label>
+            <div class="field" id="upiTextWrap">
+              <label class="field-label" for="upiText">UPI Text</label>
               <input type="text" id="upiText" placeholder="e.g. yourname@upi" />
             </div>
-          </div>
-
-          <div class="switch-row" style="margin-top: 10px;">
-            <div>
-              <div class="switch-label">Show UPI Text on Overlay</div>
-              <div class="switch-sub">Displays your UPI text beneath the QR caption</div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="showUpiText" />
-              <span class="slider"></span>
-            </label>
           </div>
 
           <div class="switch-row" style="margin-top: 12px;">
@@ -1602,8 +1600,8 @@
         prefix: '',
         suffix: '',
 
+        backMode: 'both',
         upiText: '',
-        showUpiText: true,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1979,7 +1977,6 @@
 
         { id: 'qrContent', type: 'text' },
         { id: 'upiText', type: 'text' },
-        { id: 'showUpiText', type: 'checkbox' },
         { id: 'qrCaption', type: 'text' },
         { id: 'useCustomQr', type: 'checkbox' },
         { id: 'qrSize', type: 'number' },
@@ -2012,6 +2009,13 @@
       ];
 
       function updateConditionalUi() {
+        const backMode = settings.backMode || 'both';
+        document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.backMode === backMode);
+        });
+        document.getElementById('qrContentWrap').style.opacity = backMode === 'upi' ? '0.45' : '1';
+        document.getElementById('upiTextWrap').style.opacity = backMode === 'qr' ? '0.45' : '1';
+
         const isCustomFont = settings.fontFamily === '__custom__';
         document.getElementById('customFontWrap').style.opacity = isCustomFont ? '1' : '0.45';
         document.getElementById('customFont').disabled = !isCustomFont;
@@ -2034,7 +2038,16 @@
         }
 
         // Display mode segmented buttons
-        document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
+        document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.backMode = btn.dataset.backMode;
+          updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
+      document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.mode === settings.displayMode);
         });
 
@@ -2187,6 +2200,15 @@
       /* =====================================================================
          FLIP CONTROLS & POSITION GRID
          ===================================================================== */
+      document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.backMode = btn.dataset.backMode;
+          updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
       document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           settings.displayMode = btn.dataset.mode;
