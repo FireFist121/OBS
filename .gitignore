@@ -1,0 +1,4 @@
+node_modules/
+overlay-state.json
+.DS_Store
+Thumbs.db

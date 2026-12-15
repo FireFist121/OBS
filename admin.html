@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Goal & QR Overlay — Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =====================================================================
+       DARK ADMIN THEME VARIABLES & RESET
+       ===================================================================== */
+    :root {
+      --bg-app: #0b0d14;
+      --bg-panel: #131622;
+      --bg-card: #191d2d;
+      --bg-input: #0f121c;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-focus: #8b5cf6;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* =====================================================================
+       TOP HEADER & QUICK BAR
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(11, 13, 20, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 80ms ease;
+    }
+
+    .btn:hover {
+      background: #22273c;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .btn-success:hover {
+      background: rgba(34, 197, 94, 0.26);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .pill-toggle input {
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    /* =====================================================================
+       MAIN TWO-COLUMN LAYOUT
+       ===================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(380px, 1.1fr) minmax(360px, 0.9fr);
+      gap: 24px;
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .preview-column {
+        order: -1;
+        position: static !important;
+      }
+    }
+
+    /* =====================================================================
+       TABS & FORM CONTROLS
+       ===================================================================== */
+    .controls-column {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .edit-locked-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: rgba(245, 158, 11, 0.14);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .controls-column.is-edit-locked .edit-locked-banner {
+      display: flex;
+    }
+
+    .controls-column.is-edit-locked .tab-panel {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(0.25);
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .btn-warning:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.is-active {
+      color: #fff;
+      background: var(--accent-soft);
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 22px;
+      gap: 18px;
+      flex-direction: column;
+    }
+
+    .tab-panel.is-active {
+      display: flex;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .section-title {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .field-value {
+      font-family: 'JetBrains Mono', monospace;
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="color"] {
+      width: 38px;
+      height: 34px;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+    }
+
+    .switch-label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .switch-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #2b3148;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 180ms ease;
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 180ms ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* Segmented control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .seg-btn {
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .seg-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* 9-point Position Grid */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 210px;
+    }
+
+    .pos-cell {
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pos-cell.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Custom QR upload preview */
+    .qr-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      background: var(--bg-input);
+    }
+
+    .qr-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: contain;
+      background: #fff;
+      display: none;
+    }
+
+    /* =====================================================================
+       RIGHT COLUMN: LIVE PREVIEW & STATUS
+       ===================================================================== */
+    .preview-column {
+      position: sticky;
+      top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preview-stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background-color: #141824;
+      background-image:
+        linear-gradient(45deg, #1b2030 25%, transparent 25%),
+        linear-gradient(-45deg, #1b2030 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1b2030 75%),
+        linear-gradient(-45deg, transparent 75%, #1b2030 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    .preview-stage-wrap.bg-stream {
+      background: radial-gradient(circle at 20% 20%, #1f2937, #090b10 75%);
+    }
+
+    /* Scaled 1920x1080 iframe */
+    #previewFrame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      border: none;
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .preview-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Presets list */
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .preset-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .preset-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+
+    .code-box {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      word-break: break-all;
+      color: #c4b5fd;
+    }
+
+    .obs-steps {
+      margin: 10px 0 0 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    .obs-steps li {
+      margin-bottom: 5px;
+    }
+
+    .hotkey-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 180ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       TOP HEADER & QUICK LIVE CONTROLS
+       ===================================================================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="syncDot" title="Live sync active"></div>
+      <div>
+        <div class="brand-title">OBS Goal &amp; QR Overlay Admin</div>
+        <div class="brand-sub" id="syncStatusText">Live sync via BroadcastChannel &amp; localStorage</div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="btn btn-success btn-sm" id="overlayToggleBtn" title="Show or hide overlay on stream (O)">
+        Overlay: ON
+      </button>
+      <button class="btn btn-primary btn-sm" id="editLockBtn" title="Turn edits ON or OFF (E)">
+        Edits: ON
+      </button>
+      <button class="btn btn-sm" id="quickMinus1" title="Subtract 1">-1</button>
+      <button class="btn btn-success btn-sm" id="quickPlus1" title="Add 1 (+ / 1)">+1</button>
+      <button class="btn btn-success btn-sm" id="quickPlus10" title="Add 10 (2)">+10</button>
+      <button class="btn btn-success btn-sm" id="quickPlus100" title="Add 100">+100</button>
+      <button class="btn btn-primary btn-sm" id="quickFlip" title="Flip card now (F)">Flip Now</button>
+      <button class="btn btn-sm" id="quickCopyUrl">Copy Overlay URL</button>
+      <label class="pill-toggle" title="Enable keyboard shortcuts when not typing in inputs">
+        <input type="checkbox" id="hotkeysToggle" checked />
+        Hotkeys
+      </label>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- =====================================================================
+         LEFT COLUMN: TABBED SETTINGS PANEL
+         ===================================================================== -->
+    <section class="controls-column" id="controlsColumn">
+      <div class="edit-locked-banner">
+        <span>Editing is OFF (locked to prevent accidental changes during stream).</span>
+        <button type="button" class="btn btn-sm btn-warning" id="unlockEditsInlineBtn">Turn Edits ON</button>
+      </div>
+      <nav class="tabs-nav" role="tablist">
+        <button class="tab-btn is-active" data-tab="goal">Goal</button>
+        <button class="tab-btn" data-tab="qr">QR Code</button>
+        <button class="tab-btn" data-tab="motion">Flip &amp; Motion</button>
+        <button class="tab-btn" data-tab="style">Style &amp; Position</button>
+        <button class="tab-btn" data-tab="utilities">Presets &amp; OBS</button>
+      </nav>
+
+      <!-- ================= TAB 1: GOAL ================= -->
+      <div class="tab-panel is-active" data-panel="goal">
+        <div class="section-card">
+          <h3 class="section-title">Goal Progress</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="current">Current Amount</label>
+              <input type="number" id="current" step="any" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="target">Target Amount</label>
+              <input type="number" id="target" step="any" />
+            </div>
+          </div>
+
+          <div class="chip-row" style="margin-top: 12px;">
+            <button class="btn btn-danger btn-sm" data-delta="-10">-10</button>
+            <button class="btn btn-danger btn-sm" data-delta="-1">-1</button>
+            <button class="btn btn-success btn-sm" data-delta="1">+1</button>
+            <button class="btn btn-success btn-sm" data-delta="10">+10</button>
+            <button class="btn btn-success btn-sm" data-delta="100">+100</button>
+            <button class="btn btn-danger btn-sm" id="resetCurrentBtn">Reset Current</button>
+            <button class="btn btn-sm" id="testConfettiBtn">Test Confetti 🎉</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Label &amp; Formatting</h3>
+          <div class="field">
+            <label class="field-label" for="label">Goal Label Text</label>
+            <input type="text" id="label" placeholder="GOAL" />
+            <div class="chip-row">
+              <button class="chip" data-set-label="GOAL">GOAL</button>
+              <button class="chip" data-set-label="SUBS">SUBS</button>
+              <button class="chip" data-set-label="DONATIONS">DONATIONS</button>
+              <button class="chip" data-set-label="FOLLOWERS">FOLLOWERS</button>
+              <button class="chip" data-set-label="MEMBERS">MEMBERS</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="currencyMode">Currency / Unit</label>
+              <select id="currencyMode">
+                <option value="none">None</option>
+                <option value="inr">₹ (INR)</option>
+                <option value="usd">$ (USD)</option>
+                <option value="eur">€ (EUR)</option>
+                <option value="gbp">£ (GBP)</option>
+                <option value="custom">Custom Prefix</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="prefix">Custom Prefix</label>
+              <input type="text" id="prefix" placeholder="e.g. Rs." />
+            </div>
+            <div class="field">
+              <label class="field-label" for="suffix">Suffix</label>
+              <input type="text" id="suffix" placeholder="e.g. pts" />
+            </div>
+          </div>
+
+          <div class="switch-row" style="margin-top: 10px;">
+            <div>
+              <div class="switch-label">Show Progress Bar</div>
+              <div class="switch-sub">Animated bar beneath goal numbers</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="showProgressBar" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">On / Off Element Switches</h3>
+          <div class="grid-2">
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Overlay Visible</div>
+                <div class="switch-sub">Show/hide entire widget</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="overlayVisible" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Goal Label</div>
+                <div class="switch-sub">Show "GOAL" title text</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showLabel" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Goal Numbers</div>
+                <div class="switch-sub">Show current / target</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showNumbers" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Goal Reached Banner</div>
+                <div class="switch-sub">"GOAL REACHED 🎉" state</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showReachedBanner" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Confetti &amp; Pulse FX</div>
+                <div class="switch-sub">Burst on goal changes</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showConfetti" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Progress %</div>
+                <div class="switch-sub">Show % beside goal line</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showPercent" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">QR Caption Text</div>
+                <div class="switch-sub">Show text beside QR</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showQrCaption" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: QR CODE ================= -->
+      <div class="tab-panel" data-panel="qr">
+        <div class="section-card">
+          <h3 class="section-title">QR Content &amp; Source</h3>
+          <div class="field">
+            <label class="field-label" for="qrContent">QR Content (URL / UPI / Text)</label>
+            <input
+              type="text"
+              id="qrContent"
+              placeholder="https://... or upi://pay?pa=name@upi&pn=Creator"
+            />
+          </div>
+
+          <div class="field" style="margin-top: 12px;">
+            <label class="field-label" for="qrCaption">Caption Text</label>
+            <input type="text" id="qrCaption" placeholder="Scan to support" />
+          </div>
+
+          <div class="switch-row" style="margin-top: 12px;">
+            <div>
+              <div class="switch-label">Use Custom Uploaded QR Image</div>
+              <div class="switch-sub">Overrides live qrcodejs generation</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="useCustomQr" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="qr-upload-box">
+            <img id="customQrThumb" class="qr-thumb" alt="Custom QR preview" />
+            <div style="flex: 1; min-width: 0;">
+              <input type="file" id="customQrFile" accept="image/*" style="font-size: 12px;" />
+              <div class="switch-sub" style="margin-top: 4px;">
+                PNG/JPG/SVG stored in localStorage (keep under ~500 KB)
+              </div>
+            </div>
+            <button class="btn btn-sm btn-danger" id="clearCustomQrBtn">Clear</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">QR Styling</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="qrSize">
+                QR Size <span class="field-value" id="qrSizeVal">96px</span>
+              </label>
+              <input type="range" id="qrSize" min="52" max="240" step="2" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="qrRadius">
+                QR Border Radius <span class="field-value" id="qrRadiusVal">10px</span>
+              </label>
+              <input type="range" id="qrRadius" min="0" max="28" step="1" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="qrFgColor">QR Foreground Color</label>
+              <div class="color-row">
+                <input type="color" id="qrFgColor" />
+                <input type="text" id="qrFgColorText" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="qrBgColor">QR Background Color</label>
+              <div class="color-row">
+                <input type="color" id="qrBgColor" />
+                <input type="text" id="qrBgColorText" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3: FLIP & MOTION ================= -->
+      <div class="tab-panel" data-panel="motion">
+        <div class="section-card">
+          <h3 class="section-title">Display Mode &amp; Loop Control</h3>
+          <div class="segmented" id="displayModeSeg">
+            <button type="button" class="seg-btn" data-mode="loop">Auto Loop</button>
+            <button type="button" class="seg-btn" data-mode="only-goal">Only Goal</button>
+            <button type="button" class="seg-btn" data-mode="only-qr">Only QR</button>
+          </div>
+
+          <div class="switch-row" style="margin-top: 12px;">
+            <div>
+              <div class="switch-label">Auto-Flip Enabled</div>
+              <div class="switch-sub">Automatically alternates between Goal and QR faces</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autoFlip" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <button class="btn btn-primary" id="flipNowBtn" style="width: 100%;">
+              Flip Card Now
+            </button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Timing &amp; Transition</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label class="field-label" for="goalDuration">
+                Goal Duration <span class="field-value" id="goalDurationVal">8s</span>
+              </label>
+              <input type="range" id="goalDuration" min="2" max="60" step="1" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="qrDuration">
+                QR Duration <span class="field-value" id="qrDurationVal">6s</span>
+              </label>
+              <input type="range" id="qrDuration" min="2" max="60" step="1" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="flipSpeed">
+                Flip Speed <span class="field-value" id="flipSpeedVal">650ms</span>
+              </label>
+              <input type="range" id="flipSpeed" min="150" max="1600" step="50" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="flipStyle">Flip Style</label>
+              <select id="flipStyle">
+                <option value="horizontal">Horizontal 3D (rotateY)</option>
+                <option value="vertical">Vertical 3D (rotateX)</option>
+                <option value="fade">Fade</option>
+                <option value="slide">Slide</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="easing">Easing Curve</label>
+              <select id="easing">
+                <option value="cubic-bezier(0.4, 0, 0.2, 1)">Smooth (Material)</option>
+                <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">Spring / Overshoot</option>
+                <option value="ease-in-out">Ease In-Out</option>
+                <option value="ease-out">Ease Out</option>
+                <option value="ease">Ease</option>
+                <option value="linear">Linear</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 4: STYLE & POSITION ================= -->
+      <div class="tab-panel" data-panel="style">
+        <div class="section-card">
+          <h3 class="section-title">Typography</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="fontFamily">Font Family (Google Fonts)</label>
+              <select id="fontFamily">
+                <option value="Poppins">Poppins</option>
+                <option value="Orbitron">Orbitron</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Press Start 2P">Press Start 2P</option>
+                <option value="Inter">Inter</option>
+                <option value="Space Grotesk">Space Grotesk</option>
+                <option value="Rajdhani">Rajdhani</option>
+                <option value="Bangers">Bangers</option>
+                <option value="Roboto Mono">Roboto Mono</option>
+                <option value="__custom__">Custom Font...</option>
+              </select>
+            </div>
+            <div class="field" id="customFontWrap">
+              <label class="field-label" for="customFont">Custom Google/System Font</label>
+              <input type="text" id="customFont" placeholder="e.g. Anton or Chakra Petch" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="fontSize">
+                Font Size <span class="field-value" id="fontSizeVal">26px</span>
+              </label>
+              <input type="range" id="fontSize" min="12" max="54" step="1" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="fontWeight">Font Weight</label>
+              <select id="fontWeight">
+                <option value="400">400 (Regular)</option>
+                <option value="500">500 (Medium)</option>
+                <option value="600">600 (SemiBold)</option>
+                <option value="700">700 (Bold)</option>
+                <option value="800">800 (ExtraBold)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="letterSpacing">
+                Letter Spacing <span class="field-value" id="letterSpacingVal">0.04em</span>
+              </label>
+              <input type="range" id="letterSpacing" min="-0.04" max="0.2" step="0.01" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Colors &amp; Background</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="textColor">Text Color</label>
+              <div class="color-row">
+                <input type="color" id="textColor" />
+                <input type="text" id="textColorText" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="accentColor">Accent Color</label>
+              <div class="color-row">
+                <input type="color" id="accentColor" />
+                <input type="text" id="accentColorText" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="bgMode">Card Background</label>
+              <select id="bgMode">
+                <option value="gradient">Gradient</option>
+                <option value="solid">Solid Color</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bgColor1">BG Color 1</label>
+              <div class="color-row">
+                <input type="color" id="bgColor1" />
+                <input type="text" id="bgColor1Text" />
+              </div>
+            </div>
+            <div class="field" id="bgColor2Wrap">
+              <label class="field-label" for="bgColor2">BG Color 2</label>
+              <div class="color-row">
+                <input type="color" id="bgColor2" />
+                <input type="text" id="bgColor2Text" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px;">
+            <div class="field" id="bgAngleWrap">
+              <label class="field-label" for="bgGradientAngle">
+                Gradient Angle <span class="field-value" id="bgGradientAngleVal">135°</span>
+              </label>
+              <input type="range" id="bgGradientAngle" min="0" max="360" step="5" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="bgAlpha">
+                BG Opacity <span class="field-value" id="bgAlphaVal">94%</span>
+              </label>
+              <input type="range" id="bgAlpha" min="0" max="1" step="0.02" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="opacity">
+                Card Opacity <span class="field-value" id="opacityVal">100%</span>
+              </label>
+              <input type="range" id="opacity" min="0.1" max="1" step="0.02" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Borders, Glow &amp; Dimensions</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label class="field-label" for="borderRadius">
+                Border Radius <span class="field-value" id="borderRadiusVal">18px</span>
+              </label>
+              <input type="range" id="borderRadius" min="0" max="42" step="1" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="borderWidth">
+                Border Width <span class="field-value" id="borderWidthVal">2px</span>
+              </label>
+              <input type="range" id="borderWidth" min="0" max="8" step="1" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="borderColor">Border Color</label>
+              <div class="color-row">
+                <input type="color" id="borderColor" />
+                <input type="text" id="borderColorText" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="glowIntensity">
+                Shadow / Glow Intensity <span class="field-value" id="glowIntensityVal">24px</span>
+              </label>
+              <input type="range" id="glowIntensity" min="0" max="60" step="2" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="scale">
+                Overall Scale <span class="field-value" id="scaleVal">1.00×</span>
+              </label>
+              <input type="range" id="scale" min="0.5" max="2.5" step="0.05" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="field">
+              <label class="field-label" for="cardWidth">
+                Card Width <span class="field-value" id="cardWidthVal">480px</span>
+              </label>
+              <input type="range" id="cardWidth" min="240" max="860" step="10" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="cardHeight">
+                Card Height <span class="field-value" id="cardHeightVal">176px</span>
+              </label>
+              <input type="range" id="cardHeight" min="110" max="460" step="4" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Screen Position (1920×1080)</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+            <div>
+              <div class="field-label" style="margin-bottom: 6px;">Corner Preset</div>
+              <div class="pos-grid" id="posGrid">
+                <button type="button" class="pos-cell" data-pos="top-left">TL</button>
+                <button type="button" class="pos-cell" data-pos="top-center">TC</button>
+                <button type="button" class="pos-cell" data-pos="top-right">TR</button>
+                <button type="button" class="pos-cell" data-pos="center-left">ML</button>
+                <button type="button" class="pos-cell" data-pos="center-center">C</button>
+                <button type="button" class="pos-cell" data-pos="center-right">MR</button>
+                <button type="button" class="pos-cell" data-pos="bottom-left">BL</button>
+                <button type="button" class="pos-cell" data-pos="bottom-center">BC</button>
+                <button type="button" class="pos-cell" data-pos="bottom-right">BR</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="flex: 1; min-width: 220px;">
+              <div class="field">
+                <label class="field-label" for="offsetX">X Offset (px)</label>
+                <input type="number" id="offsetX" step="5" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="offsetY">Y Offset (px)</label>
+                <input type="number" id="offsetY" step="5" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 5: PRESETS, JSON & OBS ================= -->
+      <div class="tab-panel" data-panel="utilities">
+        <div class="section-card">
+          <h3 class="section-title">Theme Presets</h3>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="presetNameInput" placeholder="New preset name..." />
+            <button class="btn btn-primary" id="savePresetBtn">Save Preset</button>
+          </div>
+          <div class="preset-list" id="presetList"></div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Export / Import &amp; Reset</h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button class="btn" id="exportJsonBtn">Download JSON</button>
+            <button class="btn" id="copyJsonBtn">Copy JSON</button>
+            <label class="btn" style="cursor: pointer;">
+              Import JSON File
+              <input type="file" id="importJsonFile" accept=".json,application/json" hidden />
+            </label>
+            <button class="btn btn-danger" id="resetDefaultsBtn">Reset to Defaults</button>
+          </div>
+          <div class="field" style="margin-top: 10px;">
+            <label class="field-label" for="jsonPasteBox">Paste JSON to Import</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="jsonPasteBox" placeholder='{"current": 5, "target": 50, ...}' />
+              <button class="btn" id="importJsonPasteBtn">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">OBS Studio Setup</h3>
+          <div class="field">
+            <label class="field-label">Overlay URL</label>
+            <div style="display: flex; gap: 8px; align-items: stretch;">
+              <div class="code-box" id="overlayUrlBox" style="flex: 1;"></div>
+              <button class="btn btn-primary" id="copyUrlBtn">Copy</button>
+            </div>
+          </div>
+          <ol class="obs-steps">
+            <li>In OBS Studio, add a new <strong>Browser</strong> source (or check <strong>Local file</strong> and select <code>overlay.html</code>).</li>
+            <li>Set <strong>Width: 1920</strong> and <strong>Height: 1080</strong>. Clear Custom CSS (transparency is built in).</li>
+            <li>For instant live updates inside OBS without a server, open <strong>Docks &rarr; Custom Browser Docks</strong>, add <code>admin.html</code>, and dock it into your OBS window (both share the same OBS browser storage &amp; BroadcastChannel).</li>
+          </ol>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Keyboard Shortcuts (Hotkeys)</h3>
+          <div class="hotkey-list">
+            <span><span class="kbd">O</span> Overlay ON/OFF</span>
+            <span><span class="kbd">E</span> Edits ON/OFF</span>
+            <span><span class="kbd">+</span> or <span class="kbd">1</span> +1</span>
+            <span><span class="kbd">2</span> +10</span>
+            <span><span class="kbd">F</span> Flip now</span>
+            <span><span class="kbd">P</span> Toggle Auto-Flip</span>
+            <span><span class="kbd">Shift + R</span> Reset current</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         RIGHT COLUMN: LIVE 16:9 OBS STAGE PREVIEW
+         ===================================================================== -->
+    <aside class="preview-column">
+      <div class="preview-card">
+        <div class="preview-toolbar">
+          <strong style="font-size: 13px;">Live Overlay Preview</strong>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <label class="pill-toggle">
+              <input type="checkbox" id="previewZoomToggle" />
+              Center Close-up
+            </label>
+            <label class="pill-toggle">
+              <input type="checkbox" id="previewDarkBgToggle" />
+              Dark Stage
+            </label>
+          </div>
+        </div>
+
+        <div class="preview-stage-wrap" id="previewStageWrap">
+          <iframe id="previewFrame" src="overlay.html?preview=1" title="Live Overlay Preview"></iframe>
+        </div>
+
+        <div class="preview-footer">
+          <span id="previewStats">0 / 0 (0%)</span>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-sm" id="previewFlipBtn">Flip Preview</button>
+            <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Standalone ↗</a>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         SHARED STORAGE & SYNC KEYS (must match overlay.html)
+         ===================================================================== */
+      const STORAGE_KEY = 'obs_goal_qr_overlay_settings_v2';
+      const CMD_KEY = 'obs_goal_qr_overlay_cmd_v1';
+      const PRESETS_KEY = 'obs_goal_qr_overlay_presets_v1';
+      const CHANNEL_NAME = 'obs_goal_qr_overlay_channel_v1';
+
+      const DEFAULT_SETTINGS = {
+        overlayVisible: true,
+        showLabel: true,
+        showNumbers: true,
+        showProgressBar: true,
+        showPercent: true,
+        showReachedBanner: true,
+        showConfetti: true,
+        showQrCaption: true,
+
+        current: 0,
+        target: 0,
+        label: 'GOAL',
+        currencyMode: 'none',
+        prefix: '',
+        suffix: '',
+
+        qrContent: 'https://example.com',
+        useCustomQr: false,
+        customQrDataUrl: '',
+        qrSize: 112,
+        qrFgColor: '#111827',
+        qrBgColor: '#ffffff',
+        qrRadius: 12,
+        qrCaption: 'Scan to support',
+
+        goalDuration: 8,
+        qrDuration: 6,
+        flipSpeed: 650,
+        flipStyle: 'horizontal',
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        autoFlip: true,
+        displayMode: 'loop',
+
+        fontFamily: 'Poppins',
+        customFont: '',
+        fontSize: 26,
+        fontWeight: 700,
+        letterSpacing: 0.04,
+        textColor: '#f8fafc',
+        accentColor: '#8b5cf6',
+        bgMode: 'gradient',
+        bgColor1: '#121422',
+        bgColor2: '#1e1636',
+        bgGradientAngle: 135,
+        bgAlpha: 0.94,
+        opacity: 1,
+        borderRadius: 20,
+        borderColor: '#8b5cf6',
+        borderWidth: 2,
+        glowIntensity: 26,
+        cardWidth: 480,
+        cardHeight: 176,
+        scale: 1,
+
+        position: 'top-left',
+        offsetX: 40,
+        offsetY: 40
+      };
+
+      /* Built-in starter presets (only style/motion fields or full theme) */
+      const BUILTIN_PRESETS = [
+        {
+          id: 'builtin_neon_cyber',
+          name: 'Neon Cyber',
+          builtin: true,
+          settings: {
+            fontFamily: 'Orbitron',
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: 0.06,
+            textColor: '#f8fafc',
+            accentColor: '#22d3ee',
+            bgMode: 'gradient',
+            bgColor1: '#0f172a',
+            bgColor2: '#2e1065',
+            bgGradientAngle: 135,
+            bgAlpha: 0.94,
+            borderRadius: 16,
+            borderColor: '#22d3ee',
+            borderWidth: 2,
+            glowIntensity: 30,
+            flipStyle: 'horizontal'
+          }
+        },
+        {
+          id: 'builtin_minimal_obsidian',
+          name: 'Minimal Obsidian',
+          builtin: true,
+          settings: {
+            fontFamily: 'Inter',
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: 0.02,
+            textColor: '#f8fafc',
+            accentColor: '#f43f5e',
+            bgMode: 'solid',
+            bgColor1: '#09090b',
+            bgColor2: '#18181b',
+            bgAlpha: 0.9,
+            borderRadius: 14,
+            borderColor: '#27272a',
+            borderWidth: 1,
+            glowIntensity: 10,
+            flipStyle: 'fade'
+          }
+        },
+        {
+          id: 'builtin_retro_arcade',
+          name: 'Retro Arcade',
+          builtin: true,
+          settings: {
+            fontFamily: 'Press Start 2P',
+            fontSize: 15,
+            fontWeight: 400,
+            letterSpacing: 0.02,
+            textColor: '#fef08a',
+            accentColor: '#ec4899',
+            bgMode: 'gradient',
+            bgColor1: '#1e1b4b',
+            bgColor2: '#4c1d95',
+            bgGradientAngle: 180,
+            bgAlpha: 0.96,
+            borderRadius: 6,
+            borderColor: '#facc15',
+            borderWidth: 3,
+            glowIntensity: 22,
+            flipStyle: 'slide'
+          }
+        },
+        {
+          id: 'builtin_emerald_pro',
+          name: 'Emerald Stream',
+          builtin: true,
+          settings: {
+            fontFamily: 'Montserrat',
+            fontSize: 24,
+            fontWeight: 800,
+            letterSpacing: 0.04,
+            textColor: '#ecfdf5',
+            accentColor: '#10b981',
+            bgMode: 'gradient',
+            bgColor1: '#052e16',
+            bgColor2: '#0f172a',
+            bgGradientAngle: 120,
+            bgAlpha: 0.93,
+            borderRadius: 20,
+            borderColor: '#10b981',
+            borderWidth: 2,
+            glowIntensity: 24,
+            flipStyle: 'vertical'
+          }
+        }
+      ];
+
+      /* =====================================================================
+         STATE & TRANSPORT
+         ===================================================================== */
+      let settings = loadSavedSettings();
+      let editingEnabled = true;
+      let serverSyncEnabled = false;
+      const clientSourceId = `adm_${Math.random().toString(36).slice(2, 10)}`;
+      const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL_NAME) : null;
+      const previewFrame = document.getElementById('previewFrame');
+      const previewStageWrap = document.getElementById('previewStageWrap');
+      const controlsColumn = document.getElementById('controlsColumn');
+      const overlayToggleBtn = document.getElementById('overlayToggleBtn');
+      const editLockBtn = document.getElementById('editLockBtn');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function updateTopbarToggles() {
+        const isVis = settings.overlayVisible !== false;
+        overlayToggleBtn.textContent = isVis ? 'Overlay: ON' : 'Overlay: OFF';
+        overlayToggleBtn.classList.toggle('btn-success', isVis);
+        overlayToggleBtn.classList.toggle('btn-danger', !isVis);
+
+        editLockBtn.textContent = editingEnabled ? 'Edits: ON' : 'Edits: OFF';
+        editLockBtn.classList.toggle('btn-primary', editingEnabled);
+        editLockBtn.classList.toggle('btn-warning', !editingEnabled);
+        controlsColumn.classList.toggle('is-edit-locked', !editingEnabled);
+      }
+
+      function toggleOverlayVisible() {
+        settings.overlayVisible = settings.overlayVisible === false;
+        syncInputsFromSettings();
+        persistAndBroadcast();
+        showToast(`Overlay turned ${settings.overlayVisible ? 'ON' : 'OFF'}`);
+      }
+
+      function toggleEditingEnabled() {
+        editingEnabled = !editingEnabled;
+        updateTopbarToggles();
+        showToast(`Edits turned ${editingEnabled ? 'ON' : 'OFF'}`);
+      }
+
+      overlayToggleBtn.addEventListener('click', toggleOverlayVisible);
+      editLockBtn.addEventListener('click', toggleEditingEnabled);
+      document.getElementById('unlockEditsInlineBtn').addEventListener('click', () => {
+        editingEnabled = true;
+        updateTopbarToggles();
+        showToast('Edits turned ON');
+      });
+
+      function loadSavedSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+          }
+        } catch (_) {}
+        return { ...DEFAULT_SETTINGS };
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('is-visible');
+        }, 2000);
+      }
+
+      function persistAndBroadcast(skipServerPost = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch (err) {
+          showToast('Storage quota warning (image may be too large)');
+        }
+
+        if (channel) {
+          channel.postMessage({ type: 'settings', payload: settings, ts: Date.now() });
+        }
+        if (previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
+        }
+        if (serverSyncEnabled && !skipServerPost) {
+          fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ settings, sourceId: clientSourceId })
+          }).catch(() => {});
+        }
+        updateTopbarToggles();
+        updatePreviewStats();
+      }
+
+      function sendCommand(command) {
+        if (channel) {
+          channel.postMessage({ type: 'command', command, ts: Date.now() });
+        }
+        try {
+          localStorage.setItem(CMD_KEY, JSON.stringify({ command, ts: Date.now() }));
+        } catch (_) {}
+        if (previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'command', command }, '*');
+        }
+        if (serverSyncEnabled) {
+          fetch('/api/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command })
+          }).catch(() => {});
+        }
+      }
+
+      /* Respond when an external overlay tab opens and announces itself */
+      if (channel) {
+        channel.onmessage = (event) => {
+          if (event.data && event.data.type === 'overlay_ready') {
+            channel.postMessage({ type: 'settings', payload: settings, ts: Date.now() });
+          }
+        };
+      }
+
+      window.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'overlay_ready' && previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
+        }
+      });
+
+      /* =====================================================================
+         TABS NAVIGATION
+         ===================================================================== */
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach((p) =>
+            p.classList.toggle('is-active', p.dataset.panel === targetTab)
+          );
+        });
+      });
+
+      /* =====================================================================
+         PREVIEW SCALING (1920x1080 -> container width)
+         ===================================================================== */
+      function resizePreviewIframe() {
+        const w = previewStageWrap.clientWidth;
+        if (!w) return;
+        const scale = w / 1920;
+        previewFrame.style.transform = `scale(${scale})`;
+      }
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizePreviewIframe).observe(previewStageWrap);
+      } else {
+        window.addEventListener('resize', resizePreviewIframe);
+      }
+      resizePreviewIframe();
+
+      document.getElementById('previewZoomToggle').addEventListener('change', (e) => {
+        if (previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage(
+            { type: 'preview_options', payload: { centerOverride: e.target.checked } },
+            '*'
+          );
+        }
+      });
+
+      document.getElementById('previewDarkBgToggle').addEventListener('change', (e) => {
+        previewStageWrap.classList.toggle('bg-stream', e.target.checked);
+      });
+
+      function updatePreviewStats() {
+        const cur = Number(settings.current) || 0;
+        const tgt = Number(settings.target) || 0;
+        const pct = tgt > 0 ? Math.round((cur / tgt) * 100) : 0;
+        const reached = tgt > 0 && cur >= tgt ? ' • GOAL REACHED 🎉' : '';
+        document.getElementById('previewStats').textContent = `${cur} / ${tgt} (${pct}%)${reached}`;
+      }
+
+      /* =====================================================================
+         FORM BINDING HELPERS
+         ===================================================================== */
+      const RANGE_LABELS = {
+        qrSize: (v) => `${v}px`,
+        qrRadius: (v) => `${v}px`,
+        goalDuration: (v) => `${v}s`,
+        qrDuration: (v) => `${v}s`,
+        flipSpeed: (v) => `${v}ms`,
+        fontSize: (v) => `${v}px`,
+        letterSpacing: (v) => `${Number(v).toFixed(2)}em`,
+        bgGradientAngle: (v) => `${v}°`,
+        bgAlpha: (v) => `${Math.round(Number(v) * 100)}%`,
+        opacity: (v) => `${Math.round(Number(v) * 100)}%`,
+        borderRadius: (v) => `${v}px`,
+        borderWidth: (v) => `${v}px`,
+        glowIntensity: (v) => `${v}px`,
+        scale: (v) => `${Number(v).toFixed(2)}×`,
+        cardWidth: (v) => `${v}px`,
+        cardHeight: (v) => `${v}px`
+      };
+
+      const COLOR_KEYS = ['qrFgColor', 'qrBgColor', 'textColor', 'accentColor', 'bgColor1', 'bgColor2', 'borderColor'];
+
+      const DIRECT_FIELDS = [
+        { id: 'overlayVisible', type: 'checkbox' },
+        { id: 'showLabel', type: 'checkbox' },
+        { id: 'showNumbers', type: 'checkbox' },
+        { id: 'showProgressBar', type: 'checkbox' },
+        { id: 'showPercent', type: 'checkbox' },
+        { id: 'showReachedBanner', type: 'checkbox' },
+        { id: 'showConfetti', type: 'checkbox' },
+        { id: 'showQrCaption', type: 'checkbox' },
+
+        { id: 'current', type: 'number' },
+        { id: 'target', type: 'number' },
+        { id: 'label', type: 'text' },
+        { id: 'currencyMode', type: 'select' },
+        { id: 'prefix', type: 'text' },
+        { id: 'suffix', type: 'text' },
+
+        { id: 'qrContent', type: 'text' },
+        { id: 'qrCaption', type: 'text' },
+        { id: 'useCustomQr', type: 'checkbox' },
+        { id: 'qrSize', type: 'number' },
+        { id: 'qrRadius', type: 'number' },
+
+        { id: 'autoFlip', type: 'checkbox' },
+        { id: 'goalDuration', type: 'number' },
+        { id: 'qrDuration', type: 'number' },
+        { id: 'flipSpeed', type: 'number' },
+        { id: 'flipStyle', type: 'select' },
+        { id: 'easing', type: 'select' },
+
+        { id: 'fontFamily', type: 'select' },
+        { id: 'customFont', type: 'text' },
+        { id: 'fontSize', type: 'number' },
+        { id: 'fontWeight', type: 'number' },
+        { id: 'letterSpacing', type: 'number' },
+        { id: 'bgMode', type: 'select' },
+        { id: 'bgGradientAngle', type: 'number' },
+        { id: 'bgAlpha', type: 'number' },
+        { id: 'opacity', type: 'number' },
+        { id: 'borderRadius', type: 'number' },
+        { id: 'borderWidth', type: 'number' },
+        { id: 'glowIntensity', type: 'number' },
+        { id: 'scale', type: 'number' },
+        { id: 'cardWidth', type: 'number' },
+        { id: 'cardHeight', type: 'number' },
+        { id: 'offsetX', type: 'number' },
+        { id: 'offsetY', type: 'number' }
+      ];
+
+      function updateConditionalUi() {
+        const isCustomFont = settings.fontFamily === '__custom__';
+        document.getElementById('customFontWrap').style.opacity = isCustomFont ? '1' : '0.45';
+        document.getElementById('customFont').disabled = !isCustomFont;
+
+        const isGradient = settings.bgMode === 'gradient';
+        document.getElementById('bgColor2Wrap').style.opacity = isGradient ? '1' : '0.4';
+        document.getElementById('bgAngleWrap').style.opacity = isGradient ? '1' : '0.4';
+
+        const prefixInput = document.getElementById('prefix');
+        prefixInput.disabled = settings.currencyMode !== 'custom';
+        prefixInput.style.opacity = settings.currencyMode === 'custom' ? '1' : '0.5';
+
+        // Custom QR thumbnail
+        const thumb = document.getElementById('customQrThumb');
+        if (settings.customQrDataUrl) {
+          thumb.src = settings.customQrDataUrl;
+          thumb.style.display = 'block';
+        } else {
+          thumb.style.display = 'none';
+        }
+
+        // Display mode segmented buttons
+        document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.mode === settings.displayMode);
+        });
+
+        // Position grid buttons
+        document.querySelectorAll('#posGrid .pos-cell').forEach((cell) => {
+          cell.classList.toggle('is-active', cell.dataset.pos === settings.position);
+        });
+      }
+
+      function syncInputsFromSettings() {
+        DIRECT_FIELDS.forEach(({ id, type }) => {
+          const input = document.getElementById(id);
+          if (!input) return;
+          if (type === 'checkbox') {
+            input.checked = Boolean(settings[id]);
+          } else {
+            input.value = settings[id] ?? '';
+          }
+          if (RANGE_LABELS[id]) {
+            const labelEl = document.getElementById(`${id}Val`);
+            if (labelEl) labelEl.textContent = RANGE_LABELS[id](settings[id]);
+          }
+        });
+
+        COLOR_KEYS.forEach((key) => {
+          const picker = document.getElementById(key);
+          const text = document.getElementById(`${key}Text`);
+          if (picker) picker.value = settings[key] || '#000000';
+          if (text) text.value = settings[key] || '#000000';
+        });
+
+        updateConditionalUi();
+        updatePreviewStats();
+      }
+
+      /* Wire up all standard fields */
+      DIRECT_FIELDS.forEach(({ id, type }) => {
+        const input = document.getElementById(id);
+        if (!input) return;
+
+        const handler = () => {
+          if (type === 'checkbox') {
+            settings[id] = input.checked;
+          } else if (type === 'number') {
+            const num = parseFloat(input.value);
+            settings[id] = Number.isNaN(num) ? 0 : num;
+          } else {
+            settings[id] = input.value;
+          }
+
+          if (RANGE_LABELS[id]) {
+            const labelEl = document.getElementById(`${id}Val`);
+            if (labelEl) labelEl.textContent = RANGE_LABELS[id](settings[id]);
+          }
+          updateConditionalUi();
+          persistAndBroadcast();
+        };
+
+        input.addEventListener('input', handler);
+        if (type === 'select' || type === 'checkbox') {
+          input.addEventListener('change', handler);
+        }
+      });
+
+      /* Wire up color pickers + paired hex text inputs */
+      COLOR_KEYS.forEach((key) => {
+        const picker = document.getElementById(key);
+        const text = document.getElementById(`${key}Text`);
+        if (picker) {
+          picker.addEventListener('input', () => {
+            settings[key] = picker.value;
+            if (text) text.value = picker.value;
+            persistAndBroadcast();
+          });
+        }
+        if (text) {
+          text.addEventListener('change', () => {
+            const val = text.value.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+              settings[key] = val;
+              if (picker) picker.value = val;
+              persistAndBroadcast();
+            }
+          });
+        }
+      });
+
+      /* =====================================================================
+         GOAL QUICK CONTROLS & CHIPS
+         ===================================================================== */
+      function adjustCurrent(delta) {
+        settings.current = Math.max(0, Number((Number(settings.current || 0) + delta).toFixed(2)));
+        document.getElementById('current').value = settings.current;
+        persistAndBroadcast();
+      }
+
+      document.getElementById('quickMinus1').addEventListener('click', () => adjustCurrent(-1));
+      document.getElementById('quickPlus1').addEventListener('click', () => adjustCurrent(1));
+      document.getElementById('quickPlus10').addEventListener('click', () => adjustCurrent(10));
+      document.getElementById('quickPlus100').addEventListener('click', () => adjustCurrent(100));
+
+      document.querySelectorAll('[data-delta]').forEach((btn) => {
+        btn.addEventListener('click', () => adjustCurrent(Number(btn.dataset.delta)));
+      });
+
+      document.getElementById('resetCurrentBtn').addEventListener('click', () => {
+        settings.current = 0;
+        document.getElementById('current').value = 0;
+        persistAndBroadcast();
+        showToast('Current goal reset to 0');
+      });
+
+      document.getElementById('testConfettiBtn').addEventListener('click', () => {
+        sendCommand('celebrate');
+      });
+
+      document.querySelectorAll('[data-set-label]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          settings.label = chip.dataset.setLabel;
+          document.getElementById('label').value = settings.label;
+          persistAndBroadcast();
+        });
+      });
+
+      /* =====================================================================
+         CUSTOM QR IMAGE UPLOAD
+         ===================================================================== */
+      document.getElementById('customQrFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          settings.customQrDataUrl = String(reader.result || '');
+          settings.useCustomQr = true;
+          syncInputsFromSettings();
+          persistAndBroadcast();
+          showToast('Custom QR image uploaded');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('clearCustomQrBtn').addEventListener('click', () => {
+        settings.customQrDataUrl = '';
+        settings.useCustomQr = false;
+        document.getElementById('customQrFile').value = '';
+        syncInputsFromSettings();
+        persistAndBroadcast();
+        showToast('Cleared custom QR image');
+      });
+
+      /* =====================================================================
+         FLIP CONTROLS & POSITION GRID
+         ===================================================================== */
+      document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settings.displayMode = btn.dataset.mode;
+          updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
+      const handleFlip = () => sendCommand('flip');
+      document.getElementById('quickFlip').addEventListener('click', handleFlip);
+      document.getElementById('flipNowBtn').addEventListener('click', handleFlip);
+      document.getElementById('previewFlipBtn').addEventListener('click', handleFlip);
+
+      document.querySelectorAll('#posGrid .pos-cell').forEach((cell) => {
+        cell.addEventListener('click', () => {
+          settings.position = cell.dataset.pos;
+          updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
+      /* =====================================================================
+         PRESETS (Built-in + User Saved)
+         ===================================================================== */
+      function loadUserPresets() {
+        try {
+          const raw = localStorage.getItem(PRESETS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveUserPresets(list) {
+        try {
+          localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+        } catch (_) {}
+      }
+
+      function renderPresets() {
+        const container = document.getElementById('presetList');
+        container.innerHTML = '';
+        const all = [...BUILTIN_PRESETS, ...loadUserPresets()];
+
+        all.forEach((preset) => {
+          const row = document.createElement('div');
+          row.className = 'preset-item';
+
+          const info = document.createElement('div');
+          info.innerHTML = `<span class="preset-name"></span><span class="preset-tag">${
+            preset.builtin ? 'Built-in' : 'Saved'
+          }</span>`;
+          info.querySelector('.preset-name').textContent = preset.name;
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '6px';
+
+          const loadBtn = document.createElement('button');
+          loadBtn.className = 'btn btn-sm btn-primary';
+          loadBtn.textContent = 'Load';
+          loadBtn.addEventListener('click', () => {
+            settings = { ...settings, ...preset.settings };
+            syncInputsFromSettings();
+            persistAndBroadcast();
+            showToast(`Loaded preset: ${preset.name}`);
+          });
+          actions.appendChild(loadBtn);
+
+          if (!preset.builtin) {
+            const delBtn = document.createElement('button');
+            delBtn.className = 'btn btn-sm btn-danger';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', () => {
+              const remaining = loadUserPresets().filter((p) => p.id !== preset.id);
+              saveUserPresets(remaining);
+              renderPresets();
+              showToast(`Deleted preset: ${preset.name}`);
+            });
+            actions.appendChild(delBtn);
+          }
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById('savePresetBtn').addEventListener('click', () => {
+        const input = document.getElementById('presetNameInput');
+        const name = input.value.trim();
+        if (!name) {
+          showToast('Enter a preset name first');
+          return;
+        }
+        const list = loadUserPresets();
+        list.push({
+          id: `user_${Date.now()}`,
+          name,
+          builtin: false,
+          settings: { ...settings }
+        });
+        saveUserPresets(list);
+        input.value = '';
+        renderPresets();
+        showToast(`Saved preset: ${name}`);
+      });
+
+      /* =====================================================================
+         JSON EXPORT / IMPORT / RESET
+         ===================================================================== */
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'obs-goal-qr-settings.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded settings JSON');
+      });
+
+      document.getElementById('copyJsonBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(settings, null, 2));
+          showToast('Copied settings JSON');
+        } catch (_) {
+          showToast('Clipboard copy failed');
+        }
+      });
+
+      function applyImportedJson(text) {
+        try {
+          const parsed = JSON.parse(text);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Invalid format');
+          }
+          settings = { ...DEFAULT_SETTINGS, ...parsed };
+          syncInputsFromSettings();
+          persistAndBroadcast();
+          showToast('Imported settings successfully');
+        } catch (_) {
+          showToast('Invalid JSON settings');
+        }
+      }
+
+      document.getElementById('importJsonFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => applyImportedJson(String(reader.result || ''));
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('importJsonPasteBtn').addEventListener('click', () => {
+        const box = document.getElementById('jsonPasteBox');
+        if (!box.value.trim()) return;
+        applyImportedJson(box.value.trim());
+        box.value = '';
+      });
+
+      document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+        if (!confirm('Reset all overlay settings to factory defaults?')) return;
+        settings = { ...DEFAULT_SETTINGS };
+        syncInputsFromSettings();
+        persistAndBroadcast();
+        showToast('Reset all settings to defaults');
+      });
+
+      /* =====================================================================
+         COPY OVERLAY URL
+         ===================================================================== */
+      const resolvedOverlayUrl = new URL('overlay.html', window.location.href).href;
+      document.getElementById('overlayUrlBox').textContent = resolvedOverlayUrl;
+
+      async function copyOverlayUrl() {
+        try {
+          await navigator.clipboard.writeText(resolvedOverlayUrl);
+          showToast('Overlay URL copied to clipboard');
+        } catch (_) {
+          showToast('Copy failed — select URL manually');
+        }
+      }
+
+      document.getElementById('copyUrlBtn').addEventListener('click', copyOverlayUrl);
+      document.getElementById('quickCopyUrl').addEventListener('click', copyOverlayUrl);
+
+      /* =====================================================================
+         KEYBOARD HOTKEYS
+         ===================================================================== */
+      document.addEventListener('keydown', (e) => {
+        const toggle = document.getElementById('hotkeysToggle');
+        if (!toggle.checked) return;
+
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'o') {
+          e.preventDefault();
+          toggleOverlayVisible();
+        } else if (key === 'e') {
+          e.preventDefault();
+          toggleEditingEnabled();
+        } else if (key === '+' || key === '=' || key === '1') {
+          e.preventDefault();
+          adjustCurrent(1);
+          showToast('+1 added');
+        } else if (key === '2') {
+          e.preventDefault();
+          adjustCurrent(10);
+          showToast('+10 added');
+        } else if (key === 'f') {
+          e.preventDefault();
+          sendCommand('flip');
+          showToast('Flipped card');
+        } else if (key === 'p') {
+          e.preventDefault();
+          settings.autoFlip = !settings.autoFlip;
+          syncInputsFromSettings();
+          persistAndBroadcast();
+          showToast(`Auto-flip ${settings.autoFlip ? 'ON' : 'OFF'}`);
+        } else if (e.shiftKey && key === 'r') {
+          e.preventDefault();
+          settings.current = 0;
+          syncInputsFromSettings();
+          persistAndBroadcast();
+          showToast('Current reset to 0');
+        }
+      });
+
+      /* =====================================================================
+         BOOT & OPTIONAL SERVER SYNC DETECTION
+         ===================================================================== */
+      syncInputsFromSettings();
+      renderPresets();
+      updateTopbarToggles();
+      persistAndBroadcast(true);
+
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        fetch('/api/health')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((info) => {
+            if (!info || info.obsOverlayServer !== true) return;
+            serverSyncEnabled = true;
+            document.getElementById('syncStatusText').textContent =
+              'Server + BroadcastChannel Live Sync Active';
+
+            // Hydrate from server first so a second device/phone doesn't overwrite live state
+            return fetch('/api/state')
+              .then((r) => (r.ok ? r.json() : null))
+              .then((serverState) => {
+                if (serverState && serverState.settings) {
+                  settings = { ...DEFAULT_SETTINGS, ...serverState.settings };
+                  syncInputsFromSettings();
+                  persistAndBroadcast(true);
+                } else {
+                  persistAndBroadcast(false);
+                }
+
+                // Listen for updates from other admin sessions (e.g. phone + PC)
+                const es = new EventSource('/api/events');
+                es.onmessage = (ev) => {
+                  try {
+                    const msg = JSON.parse(ev.data);
+                    if (msg.type === 'settings' && msg.payload && msg.sourceId !== clientSourceId) {
+                      settings = { ...DEFAULT_SETTINGS, ...msg.payload };
+                      syncInputsFromSettings();
+                      persistAndBroadcast(true);
+                    }
+                  } catch (_) {}
+                };
+              });
+          })
+          .catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

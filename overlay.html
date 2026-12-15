@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Stream Goal & QR Overlay</title>
+
+  <!-- Curated Google Fonts with exact supported weights to avoid CSS2 400 errors -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Roboto+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Dynamic stylesheet for custom Google Font names entered in Admin -->
+  <link id="custom-google-font" rel="stylesheet" href="" />
+
+  <!-- QR Code generator library (qrcodejs) from cdnjs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
+  <style>
+    /* =====================================================================
+       BASE / OBS TRANSPARENCY & STAGE SETUP
+       ===================================================================== */
+    :root {
+      --card-width: 480px;
+      --card-height: 176px;
+      --card-scale: 1;
+      --card-radius: 20px;
+      --card-bg: linear-gradient(135deg, rgba(18, 20, 34, 0.94), rgba(30, 22, 54, 0.94));
+      --card-opacity: 1;
+      --card-border-width: 2px;
+      --card-border-color: rgba(139, 92, 246, 0.55);
+      --card-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 0 26px rgba(139, 92, 246, 0.25);
+
+      --text-color: #f8fafc;
+      --accent-color: #8b5cf6;
+      --font-family: 'Poppins', sans-serif;
+      --font-size: 26px;
+      --font-weight: 700;
+      --letter-spacing: 0.04em;
+
+      --flip-speed: 650ms;
+      --flip-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+      --qr-size: 112px;
+      --qr-radius: 12px;
+      --qr-bg: #ffffff;
+
+      --pos-x: 40px;
+      --pos-y: 40px;
+      --origin: top left;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: var(--font-family);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Full 1920x1080-safe stage */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    /* Confetti layer sits above stage without affecting layout */
+    .confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Anchor handles corner preset + X/Y offset */
+    .overlay-anchor {
+      position: absolute;
+      z-index: 10;
+      will-change: transform, opacity;
+      transition: transform 240ms ease, opacity 240ms ease;
+    }
+
+    .overlay-anchor.is-overlay-off {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-anchor.is-overlay-off .card-scale-wrap {
+      transform: scale(calc(var(--card-scale) * 0.92));
+    }
+
+    /* Scale wrapper scales cleanly from the chosen corner origin */
+    .card-scale-wrap {
+      transform: scale(var(--card-scale));
+      transform-origin: var(--origin);
+      transition: transform 240ms ease;
+      will-change: transform;
+    }
+
+    /* Gentle ambient float wrapper (isolated from scale & flip transforms) */
+    .card-motion-wrap {
+      position: relative;
+      animation: cardAmbientFloat 4.6s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes cardAmbientFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-4px); }
+    }
+
+    /* Floating +X / -X delta popup layer (not clipped by card-face overflow) */
+    .delta-layer {
+      position: absolute;
+      top: 10px;
+      right: 26px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .delta-badge {
+      position: absolute;
+      right: 0;
+      top: 0;
+      font-family: var(--font-family);
+      font-size: calc(var(--font-size) * 0.78);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      padding: 2px 10px;
+      border-radius: 999px;
+      will-change: transform, opacity;
+    }
+
+    .delta-badge.is-gain {
+      color: #4ade80;
+      background: rgba(20, 83, 45, 0.72);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.4);
+      animation: deltaFloatUp 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .delta-badge.is-loss {
+      color: #fda4af;
+      background: rgba(136, 19, 55, 0.78);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      box-shadow: 0 4px 16px rgba(244, 63, 94, 0.4);
+      animation: deltaDropDown 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes deltaFloatUp {
+      0%   { opacity: 0; transform: translateY(8px) scale(0.75); }
+      18%  { opacity: 1; transform: translateY(-10px) scale(1.1); }
+      70%  { opacity: 1; transform: translateY(-28px) scale(1); }
+      100% { opacity: 0; transform: translateY(-42px) scale(0.92); }
+    }
+
+    @keyframes deltaDropDown {
+      0%   { opacity: 0; transform: translateY(-6px) scale(0.8); }
+      18%  { opacity: 1; transform: translateY(4px) scale(1.06); }
+      70%  { opacity: 0.95; transform: translateY(18px) scale(0.96); }
+      100% { opacity: 0; transform: translateY(28px) scale(0.9); }
+    }
+
+    /* =====================================================================
+       3D FLIP CONTAINER & MODES
+       ===================================================================== */
+    .card-scene {
+      width: var(--card-width);
+      height: var(--card-height);
+      perspective: 1200px;
+      opacity: var(--card-opacity);
+      transition: width 220ms ease, height 220ms ease, opacity 220ms ease;
+    }
+
+    .card-scene.is-pulse,
+    .card-scene.is-gain {
+      animation: cardGainPop 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-scene.is-loss {
+      animation: cardLossShake 500ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes cardGainPop {
+      0%   { transform: scale(1); }
+      32%  { transform: scale(1.055); }
+      68%  { transform: scale(0.985); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes cardLossShake {
+      0%   { transform: translateX(0) scale(1); }
+      16%  { transform: translateX(-7px) scale(0.985); }
+      34%  { transform: translateX(6px) scale(0.985); }
+      52%  { transform: translateX(-4px) scale(0.992); }
+      70%  { transform: translateX(3px) scale(0.996); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    .card-scene.is-gain .card-face {
+      border-color: rgba(74, 222, 128, 0.85);
+      box-shadow:
+        var(--card-shadow),
+        0 0 28px rgba(34, 197, 94, 0.6),
+        inset 0 0 18px rgba(74, 222, 128, 0.18);
+    }
+
+    .card-scene.is-loss .card-face {
+      border-color: rgba(251, 113, 133, 0.88);
+      box-shadow:
+        var(--card-shadow),
+        0 0 26px rgba(244, 63, 94, 0.58),
+        inset 0 0 18px rgba(244, 63, 94, 0.2);
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform var(--flip-speed) var(--flip-ease);
+      will-change: transform;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--card-radius);
+      background: var(--card-bg);
+      border: var(--card-border-width) solid var(--card-border-color);
+      box-shadow: var(--card-shadow);
+      color: var(--text-color);
+      font-family: var(--font-family);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 22px 28px;
+      transition:
+        border-radius 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+    }
+
+    /* Subtle top glossy sheen */
+    .card-face::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.1) 0%,
+        rgba(255, 255, 255, 0) 48%
+      );
+      pointer-events: none;
+    }
+
+    /* Diagonal light sweep on flip or gain */
+    .card-face::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      left: -60%;
+      width: 45%;
+      height: 140%;
+      background: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.18) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: translateX(-120%);
+      pointer-events: none;
+    }
+
+    .card-scene.is-sweeping .card-face::after,
+    .card-scene.is-gain .card-face::after {
+      animation: faceSheenSweep 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes faceSheenSweep {
+      0%   { transform: translateX(-60%); }
+      100% { transform: translateX(420%); }
+    }
+
+    /* --- Flip Style: Horizontal (rotateY) --- */
+    .card-scene[data-flip-style="horizontal"] .card-front {
+      transform: rotateY(0deg) translateZ(1px);
+    }
+    .card-scene[data-flip-style="horizontal"] .card-back {
+      transform: rotateY(180deg) translateZ(1px);
+    }
+    .card-scene[data-flip-style="horizontal"].is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* --- Flip Style: Vertical (rotateX) --- */
+    .card-scene[data-flip-style="vertical"] .card-front {
+      transform: rotateX(0deg) translateZ(1px);
+    }
+    .card-scene[data-flip-style="vertical"] .card-back {
+      transform: rotateX(180deg) translateZ(1px);
+    }
+    .card-scene[data-flip-style="vertical"].is-flipped .card-inner {
+      transform: rotateX(180deg);
+    }
+
+    /* --- Flip Style: Fade --- */
+    .card-scene[data-flip-style="fade"] .card-inner {
+      transform-style: flat;
+      transform: none;
+    }
+    .card-scene[data-flip-style="fade"] .card-face {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      transition:
+        opacity var(--flip-speed) var(--flip-ease),
+        transform var(--flip-speed) var(--flip-ease);
+    }
+    .card-scene[data-flip-style="fade"] .card-front {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .card-scene[data-flip-style="fade"] .card-back {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+    .card-scene[data-flip-style="fade"].is-flipped .card-front {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+    .card-scene[data-flip-style="fade"].is-flipped .card-back {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    /* --- Flip Style: Slide --- */
+    .card-scene[data-flip-style="slide"] {
+      overflow: hidden;
+      border-radius: var(--card-radius);
+    }
+    .card-scene[data-flip-style="slide"] .card-inner {
+      transform-style: flat;
+      transform: none;
+    }
+    .card-scene[data-flip-style="slide"] .card-face {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      transition:
+        transform var(--flip-speed) var(--flip-ease),
+        opacity var(--flip-speed) var(--flip-ease);
+    }
+    .card-scene[data-flip-style="slide"] .card-front {
+      transform: translateX(0%);
+      opacity: 1;
+    }
+    .card-scene[data-flip-style="slide"] .card-back {
+      transform: translateX(104%);
+      opacity: 0;
+    }
+    .card-scene[data-flip-style="slide"].is-flipped .card-front {
+      transform: translateX(-104%);
+      opacity: 0;
+    }
+    .card-scene[data-flip-style="slide"].is-flipped .card-back {
+      transform: translateX(0%);
+      opacity: 1;
+    }
+
+    /* =====================================================================
+       FRONT FACE: GOAL + PROGRESS LINE + %
+       ===================================================================== */
+    .goal-header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      width: 100%;
+    }
+
+    .goal-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .goal-label {
+      font-size: var(--font-size);
+      font-weight: var(--font-weight);
+      letter-spacing: var(--letter-spacing);
+      line-height: 1.15;
+      color: var(--text-color);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .goal-numbers {
+      font-size: var(--font-size);
+      font-weight: var(--font-weight);
+      letter-spacing: var(--letter-spacing);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .goal-current {
+      display: inline-block;
+      color: var(--accent-color);
+      filter: brightness(1.22);
+      transition: color 220ms ease, transform 220ms ease;
+    }
+
+    .goal-current.is-gain-num {
+      color: #4ade80;
+      transform: scale(1.14);
+    }
+
+    .goal-current.is-loss-num {
+      color: #fb7185;
+      transform: scale(0.92);
+    }
+
+    .goal-sep,
+    .goal-target {
+      opacity: 0.84;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Progress Bar + Percentage Row */
+    .progress-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .progress-track {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .progress-percent {
+      flex-shrink: 0;
+      font-size: calc(var(--font-size) * 0.72);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-color);
+      opacity: 0.94;
+      min-width: 3.1ch;
+      text-align: right;
+    }
+
+    .progress-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-color), #ec4899);
+      box-shadow: 0 0 14px var(--accent-color);
+      transition: width 560ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease, box-shadow 240ms ease;
+    }
+
+    .progress-fill.is-gain-bar {
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.9);
+      filter: brightness(1.2);
+    }
+
+    .progress-fill.is-loss-bar {
+      background: linear-gradient(90deg, #ef4444, #fb7185) !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.85) !important;
+    }
+
+    .progress-tip {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px #ffffff, 0 0 16px var(--accent-color);
+      transform: translate(40%, -50%);
+      opacity: 0;
+      transition: opacity 200ms ease;
+      pointer-events: none;
+    }
+
+    .progress-fill.has-progress .progress-tip {
+      opacity: 0.95;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: translateX(-100%);
+      animation: barShimmer 2.8s ease-in-out infinite;
+    }
+
+    @keyframes barShimmer {
+      0%   { transform: translateX(-100%); }
+      55%  { transform: translateX(120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    /* =====================================================================
+       GOAL REACHED STATE
+       ===================================================================== */
+    .goal-reached-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: calc(var(--font-size) * 0.58);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fde047;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-scene.is-reached .goal-reached-banner {
+      display: flex;
+      animation: reachedPop 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card-scene.is-reached .card-face {
+      animation: reachedGlow 2.1s ease-in-out infinite;
+    }
+
+    .card-scene.is-reached .progress-fill {
+      background: linear-gradient(90deg, #22c55e, #fde047, #22c55e);
+      background-size: 200% 100%;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      animation: reachedBar 2s linear infinite;
+    }
+
+    @keyframes reachedPop {
+      0%   { opacity: 0; transform: translateY(4px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes reachedGlow {
+      0%, 100% {
+        box-shadow:
+          var(--card-shadow),
+          0 0 18px rgba(250, 204, 21, 0.45),
+          inset 0 0 14px rgba(250, 204, 21, 0.14);
+      }
+      50% {
+        box-shadow:
+          var(--card-shadow),
+          0 0 34px rgba(250, 204, 21, 0.85),
+          inset 0 0 22px rgba(250, 204, 21, 0.25);
+      }
+    }
+
+    @keyframes reachedBar {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* =====================================================================
+       BACK FACE: QR CODE + CAPTION
+       ===================================================================== */
+    .card-back {
+      padding: 18px 26px;
+    }
+
+    .qr-layout {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .qr-frame {
+      flex-shrink: 0;
+      width: var(--qr-size);
+      height: var(--qr-size);
+      padding: 6px;
+      border-radius: var(--qr-radius);
+      background: var(--qr-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .qr-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: calc(max(0px, var(--qr-radius) - 4px));
+    }
+
+    .qr-placeholder {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      text-align: center;
+      line-height: 1.2;
+      padding: 4px;
+    }
+
+    .qr-text-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .qr-caption {
+      font-size: calc(var(--font-size) * 0.78);
+      font-weight: var(--font-weight);
+      letter-spacing: var(--letter-spacing);
+      line-height: 1.2;
+      color: var(--text-color);
+      word-break: break-word;
+    }
+
+    .qr-sub {
+      font-size: calc(var(--font-size) * 0.48);
+      font-weight: 500;
+      opacity: 0.72;
+      letter-spacing: 0.03em;
+      color: var(--text-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Compact vertical layout automatically when card is tall or narrow */
+    .card-scene.is-tall .qr-layout {
+      flex-direction: column;
+      text-align: center;
+      gap: 10px;
+    }
+    .card-scene.is-tall .qr-text-col {
+      flex: 0 1 auto;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+
+    <div class="overlay-anchor" id="overlayAnchor">
+      <div class="card-scale-wrap" id="cardScaleWrap">
+        <div class="card-motion-wrap" id="cardMotionWrap">
+          <div class="delta-layer" id="deltaLayer"></div>
+          <div class="card-scene" id="cardScene" data-flip-style="horizontal">
+            <div class="card-inner" id="cardInner">
+              <!-- FRONT FACE: GOAL -->
+              <div class="card-face card-front" id="cardFront">
+                <div class="goal-header">
+                  <div class="goal-label-wrap">
+                    <span class="goal-label" id="goalLabel">GOAL</span>
+                  </div>
+                  <div class="goal-numbers" id="goalNumbers">
+                    <span class="goal-current" id="goalCurrent">0</span>
+                    <span class="goal-sep"> / </span>
+                    <span class="goal-target" id="goalTarget">0</span>
+                  </div>
+                </div>
+
+                <div class="progress-wrap" id="progressWrap">
+                  <div class="progress-row">
+                    <div class="progress-track" id="progressTrack">
+                      <div class="progress-fill" id="progressFill">
+                        <span class="progress-tip"></span>
+                      </div>
+                    </div>
+                    <div class="progress-percent" id="progressPercent">0%</div>
+                  </div>
+                </div>
+
+              <div class="goal-reached-banner" id="goalReachedBanner">
+                <span>GOAL REACHED 🎉</span>
+              </div>
+            </div>
+
+            <!-- BACK FACE: QR CODE -->
+            <div class="card-face card-back" id="cardBack">
+              <div class="qr-layout">
+                <div class="qr-frame" id="qrFrame">
+                  <img id="qrImage" alt="QR Code" style="display: none;" />
+                  <div class="qr-placeholder" id="qrPlaceholder">NO QR</div>
+                </div>
+                <div class="qr-text-col">
+                  <div class="qr-caption" id="qrCaption">Scan to support</div>
+                  <div class="qr-sub" id="qrSub"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         SHARED STORAGE & SYNC KEYS (must match admin.html)
+         ===================================================================== */
+      const STORAGE_KEY = 'obs_goal_qr_overlay_settings_v2';
+      const CMD_KEY = 'obs_goal_qr_overlay_cmd_v1';
+      const CHANNEL_NAME = 'obs_goal_qr_overlay_channel_v1';
+
+      const BUILTIN_GOOGLE_FONTS = new Set([
+        'Poppins',
+        'Orbitron',
+        'Bebas Neue',
+        'Montserrat',
+        'Press Start 2P',
+        'Inter',
+        'Space Grotesk',
+        'Rajdhani',
+        'Bangers',
+        'Roboto Mono'
+      ]);
+
+      const DEFAULT_SETTINGS = {
+        // Master & Element On/Off
+        overlayVisible: true,
+        showLabel: true,
+        showNumbers: true,
+        showProgressBar: true,
+        showPercent: true,
+        showReachedBanner: true,
+        showConfetti: true,
+        showQrCaption: true,
+
+        // Goal
+        current: 0,
+        target: 0,
+        label: 'GOAL',
+        currencyMode: 'none', // 'none' | 'inr' | 'usd' | 'eur' | 'gbp' | 'custom'
+        prefix: '',
+        suffix: '',
+
+        // QR
+        qrContent: 'https://example.com',
+        useCustomQr: false,
+        customQrDataUrl: '',
+        qrSize: 112,
+        qrFgColor: '#111827',
+        qrBgColor: '#ffffff',
+        qrRadius: 12,
+        qrCaption: 'Scan to support',
+
+        // Flip / Animation
+        goalDuration: 8,
+        qrDuration: 6,
+        flipSpeed: 650,
+        flipStyle: 'horizontal', // 'horizontal' | 'vertical' | 'fade' | 'slide'
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        autoFlip: true,
+        displayMode: 'loop', // 'loop' | 'only-goal' | 'only-qr'
+
+        // Style
+        fontFamily: 'Poppins',
+        customFont: '',
+        fontSize: 26,
+        fontWeight: 700,
+        letterSpacing: 0.04,
+        textColor: '#f8fafc',
+        accentColor: '#8b5cf6',
+        bgMode: 'gradient', // 'solid' | 'gradient'
+        bgColor1: '#121422',
+        bgColor2: '#1e1636',
+        bgGradientAngle: 135,
+        bgAlpha: 0.94,
+        opacity: 1,
+        borderRadius: 20,
+        borderColor: '#8b5cf6',
+        borderWidth: 2,
+        glowIntensity: 26,
+        cardWidth: 480,
+        cardHeight: 176,
+        scale: 1,
+
+        // Position
+        position: 'top-left', // 9-grid preset
+        offsetX: 40,
+        offsetY: 40
+      };
+
+      /* =====================================================================
+         DOM REFERENCES
+         ===================================================================== */
+      const el = {
+        overlayAnchor: document.getElementById('overlayAnchor'),
+        cardScaleWrap: document.getElementById('cardScaleWrap'),
+        cardMotionWrap: document.getElementById('cardMotionWrap'),
+        deltaLayer: document.getElementById('deltaLayer'),
+        cardScene: document.getElementById('cardScene'),
+        goalLabel: document.getElementById('goalLabel'),
+        goalNumbers: document.getElementById('goalNumbers'),
+        goalCurrent: document.getElementById('goalCurrent'),
+        goalTarget: document.getElementById('goalTarget'),
+        goalReachedBanner: document.getElementById('goalReachedBanner'),
+        progressWrap: document.getElementById('progressWrap'),
+        progressTrack: document.getElementById('progressTrack'),
+        progressFill: document.getElementById('progressFill'),
+        progressPercent: document.getElementById('progressPercent'),
+        qrFrame: document.getElementById('qrFrame'),
+        qrImage: document.getElementById('qrImage'),
+        qrPlaceholder: document.getElementById('qrPlaceholder'),
+        qrTextCol: document.querySelector('.qr-text-col'),
+        qrCaption: document.getElementById('qrCaption'),
+        qrSub: document.getElementById('qrSub'),
+        customFontLink: document.getElementById('custom-google-font'),
+        confettiCanvas: document.getElementById('confettiCanvas')
+      };
+
+      const isPreviewIframe = new URLSearchParams(window.location.search).get('preview') === '1';
+
+      /* =====================================================================
+         STATE
+         ===================================================================== */
+      let settings = { ...DEFAULT_SETTINGS };
+      let previewOptions = { centerOverride: false };
+      let isFlipped = false;
+      let flipTimerId = null;
+
+      // Animated value tracking
+      let hasInitialized = false;
+      let displayedCurrent = 0;
+      let lastLogicalCurrent = 0;
+      let countAnimFrame = null;
+      let fxResetTimer = null;
+      let lastQrSignature = '';
+      let lastLoadedCustomFont = '';
+      let wasReached = false;
+
+      /* =====================================================================
+         HELPERS
+         ===================================================================== */
+      function mergeSettings(raw) {
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
+        return { ...DEFAULT_SETTINGS, ...raw };
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = String(hex || '#000000').replace('#', '').trim();
+        let r = 18, g = 20, b = 34;
+        if (clean.length === 3) {
+          r = parseInt(clean[0] + clean[0], 16);
+          g = parseInt(clean[1] + clean[1], 16);
+          b = parseInt(clean[2] + clean[2], 16);
+        } else if (clean.length >= 6) {
+          r = parseInt(clean.slice(0, 2), 16);
+          g = parseInt(clean.slice(2, 4), 16);
+          b = parseInt(clean.slice(4, 6), 16);
+        }
+        if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+          r = 18; g = 20; b = 34;
+        }
+        const a = Math.min(1, Math.max(0, Number(alpha ?? 1)));
+        return `rgba(${r}, ${g}, ${b}, ${a})`;
+      }
+
+      function resolvePrefixSuffix(cfg) {
+        switch (cfg.currencyMode) {
+          case 'inr': return { prefix: '₹', suffix: cfg.suffix || '' };
+          case 'usd': return { prefix: '$', suffix: cfg.suffix || '' };
+          case 'eur': return { prefix: '€', suffix: cfg.suffix || '' };
+          case 'gbp': return { prefix: '£', suffix: cfg.suffix || '' };
+          case 'custom': return { prefix: cfg.prefix || '', suffix: cfg.suffix || '' };
+          case 'none':
+          default:
+            return { prefix: '', suffix: cfg.suffix || '' };
+        }
+      }
+
+      function countDecimals(num) {
+        const str = String(num);
+        const idx = str.indexOf('.');
+        return idx === -1 ? 0 : Math.min(2, str.length - idx - 1);
+      }
+
+      function formatValue(val, decimals, cfg) {
+        const { prefix, suffix } = resolvePrefixSuffix(cfg);
+        const rounded = decimals > 0
+          ? Number(val).toFixed(decimals)
+          : String(Math.round(val));
+        // Add clean thousands separators while preserving decimals
+        const parts = rounded.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return `${prefix}${parts.join('.')}${suffix}`;
+      }
+
+      /* =====================================================================
+         FONT & STYLE APPLICATION
+         ===================================================================== */
+      function applyCustomFontIfNeeded(fontName) {
+        const clean = (fontName || '').trim();
+        if (!clean || BUILTIN_GOOGLE_FONTS.has(clean)) {
+          return;
+        }
+        if (clean === lastLoadedCustomFont) return;
+        lastLoadedCustomFont = clean;
+        const param = encodeURIComponent(clean).replace(/%20/g, '+');
+        el.customFontLink.href = `https://fonts.googleapis.com/css2?family=${param}&display=swap`;
+      }
+
+      function applyPosition(cfg) {
+        const anchor = el.overlayAnchor;
+
+        if (isPreviewIframe && previewOptions.centerOverride) {
+          anchor.style.top = '50%';
+          anchor.style.left = '50%';
+          anchor.style.right = 'auto';
+          anchor.style.bottom = 'auto';
+          anchor.style.transform = 'translate(-50%, -50%)';
+          document.documentElement.style.setProperty('--origin', 'center center');
+          return;
+        }
+
+        const ox = Number(cfg.offsetX) || 0;
+        const oy = Number(cfg.offsetY) || 0;
+        const pos = cfg.position || 'top-left';
+
+        anchor.style.top = 'auto';
+        anchor.style.bottom = 'auto';
+        anchor.style.left = 'auto';
+        anchor.style.right = 'auto';
+        anchor.style.transform = 'none';
+
+        const [vPart, hPart] = pos.split('-');
+        let originV = 'top';
+        let originH = 'left';
+        let tx = '0px';
+        let ty = '0px';
+
+        if (vPart === 'top') {
+          anchor.style.top = `${oy}px`;
+          originV = 'top';
+        } else if (vPart === 'bottom') {
+          anchor.style.bottom = `${oy}px`;
+          originV = 'bottom';
+        } else {
+          anchor.style.top = '50%';
+          ty = `calc(-50% + ${oy}px)`;
+          originV = 'center';
+        }
+
+        if (hPart === 'left') {
+          anchor.style.left = `${ox}px`;
+          originH = 'left';
+        } else if (hPart === 'right') {
+          anchor.style.right = `${ox}px`;
+          originH = 'right';
+        } else {
+          anchor.style.left = '50%';
+          tx = `calc(-50% + ${ox}px)`;
+          originH = 'center';
+        }
+
+        anchor.style.transform = `translate(${tx}, ${ty})`;
+        document.documentElement.style.setProperty('--origin', `${originV} ${originH}`);
+      }
+
+      function applyStyles(cfg) {
+        const root = document.documentElement.style;
+        const activeFont = (cfg.fontFamily === '__custom__' ? cfg.customFont : cfg.fontFamily) || 'Poppins';
+        applyCustomFontIfNeeded(activeFont);
+
+        const bg1 = hexToRgba(cfg.bgColor1, cfg.bgAlpha);
+        const bg2 = hexToRgba(cfg.bgColor2, cfg.bgAlpha);
+        const cardBg = cfg.bgMode === 'solid'
+          ? bg1
+          : `linear-gradient(${Number(cfg.bgGradientAngle) || 135}deg, ${bg1}, ${bg2})`;
+
+        const glow = Math.max(0, Number(cfg.glowIntensity) || 0);
+        const glowColor = hexToRgba(cfg.accentColor, 0.38);
+        const shadow = glow > 0
+          ? `0 14px 34px rgba(0, 0, 0, 0.45), 0 0 ${glow}px ${glowColor}`
+          : `0 12px 28px rgba(0, 0, 0, 0.35)`;
+
+        root.setProperty('--font-family', `'${activeFont.replace(/'/g, '')}', sans-serif`);
+        root.setProperty('--font-size', `${Number(cfg.fontSize) || 24}px`);
+        root.setProperty('--font-weight', String(Number(cfg.fontWeight) || 700));
+        root.setProperty('--letter-spacing', `${Number(cfg.letterSpacing) ?? 0.04}em`);
+        root.setProperty('--text-color', cfg.textColor || '#f8fafc');
+        root.setProperty('--accent-color', cfg.accentColor || '#8b5cf6');
+        root.setProperty('--card-bg', cardBg);
+        root.setProperty('--card-opacity', String(Math.min(1, Math.max(0, Number(cfg.opacity ?? 1)))));
+        root.setProperty('--card-radius', `${Number(cfg.borderRadius) ?? 18}px`);
+        root.setProperty('--card-border-color', cfg.borderColor || '#8b5cf6');
+        root.setProperty('--card-border-width', `${Number(cfg.borderWidth) ?? 2}px`);
+        root.setProperty('--card-shadow', shadow);
+
+        const w = Math.max(220, Number(cfg.cardWidth) || 480);
+        const h = Math.max(100, Number(cfg.cardHeight) || 176);
+        root.setProperty('--card-width', `${w}px`);
+        root.setProperty('--card-height', `${h}px`);
+        root.setProperty('--card-scale', String(Math.max(0.25, Number(cfg.scale) || 1)));
+
+        root.setProperty('--flip-speed', `${Math.max(100, Number(cfg.flipSpeed) || 650)}ms`);
+        root.setProperty('--flip-ease', cfg.easing || 'cubic-bezier(0.4, 0, 0.2, 1)');
+
+        root.setProperty('--qr-size', `${Math.max(48, Number(cfg.qrSize) || 96)}px`);
+        root.setProperty('--qr-radius', `${Math.max(0, Number(cfg.qrRadius) ?? 10)}px`);
+        root.setProperty('--qr-bg', cfg.qrBgColor || '#ffffff');
+
+        el.cardScene.setAttribute('data-flip-style', cfg.flipStyle || 'horizontal');
+        el.cardScene.classList.toggle('is-tall', h > w * 0.72);
+        el.overlayAnchor.classList.toggle('is-overlay-off', cfg.overlayVisible === false);
+
+        applyPosition(cfg);
+      }
+
+      /* =====================================================================
+         GOAL RENDERING & COUNT-UP ANIMATION
+         ===================================================================== */
+      function renderGoalNumbers(currentVal, cfg) {
+        const targetVal = Number(cfg.target) || 0;
+        const dec = Math.max(countDecimals(cfg.current), countDecimals(targetVal));
+        el.goalCurrent.textContent = formatValue(currentVal, dec, cfg);
+        el.goalTarget.textContent = formatValue(targetVal, dec, cfg);
+
+        let rawPct = 0;
+        let barPct = 0;
+        if (targetVal > 0) {
+          rawPct = Math.max(0, (currentVal / targetVal) * 100);
+          barPct = Math.min(100, rawPct);
+        }
+        el.progressFill.style.width = `${barPct}%`;
+        el.progressFill.classList.toggle('has-progress', barPct > 0.5);
+        el.progressPercent.textContent = `${Math.round(rawPct)}%`;
+      }
+
+      function spawnDeltaBadge(delta, cfg) {
+        if (Math.abs(delta) < 1e-6) return;
+        const isGain = delta > 0;
+        const dec = countDecimals(Math.abs(delta));
+        const absStr = formatValue(Math.abs(delta), dec, cfg);
+        const badge = document.createElement('div');
+        badge.className = `delta-badge ${isGain ? 'is-gain' : 'is-loss'}`;
+        badge.textContent = `${isGain ? '+' : '-'}${absStr}`;
+        el.deltaLayer.appendChild(badge);
+        setTimeout(() => badge.remove(), 980);
+      }
+
+      function triggerChangeFx(kind, delta, cfg) {
+        clearTimeout(fxResetTimer);
+        el.cardScene.classList.remove('is-gain', 'is-loss', 'is-pulse');
+        el.goalCurrent.classList.remove('is-gain-num', 'is-loss-num');
+        el.progressFill.classList.remove('is-gain-bar', 'is-loss-bar');
+        void el.cardScene.offsetWidth; // force reflow to replay animations cleanly
+
+        if (kind === 'gain') {
+          el.cardScene.classList.add('is-gain');
+          el.goalCurrent.classList.add('is-gain-num');
+          el.progressFill.classList.add('is-gain-bar');
+          spawnDeltaBadge(delta, cfg);
+          if (cfg.showConfetti !== false) {
+            const targetVal = Number(cfg.target) || 0;
+            const reachedNow = targetVal > 0 && Number(cfg.current) >= targetVal;
+            spawnConfetti(reachedNow ? 48 : 26);
+          }
+        } else if (kind === 'loss') {
+          el.cardScene.classList.add('is-loss');
+          el.goalCurrent.classList.add('is-loss-num');
+          el.progressFill.classList.add('is-loss-bar');
+          spawnDeltaBadge(delta, cfg);
+          if (cfg.showConfetti !== false) {
+            spawnLossParticles(16);
+          }
+        }
+
+        fxResetTimer = setTimeout(() => {
+          el.cardScene.classList.remove('is-gain', 'is-loss');
+          el.goalCurrent.classList.remove('is-gain-num', 'is-loss-num');
+          el.progressFill.classList.remove('is-gain-bar', 'is-loss-bar');
+        }, 560);
+      }
+
+      function animateGoalTo(nextCurrent, logicalDelta, cfg, triggerEffects) {
+        if (countAnimFrame) {
+          cancelAnimationFrame(countAnimFrame);
+          countAnimFrame = null;
+        }
+
+        const startVal = displayedCurrent;
+        const animDelta = nextCurrent - startVal;
+
+        if (!triggerEffects || Math.abs(animDelta) < 1e-6) {
+          displayedCurrent = nextCurrent;
+          renderGoalNumbers(nextCurrent, cfg);
+          return;
+        }
+
+        if (logicalDelta > 0) {
+          triggerChangeFx('gain', logicalDelta, cfg);
+        } else if (logicalDelta < 0) {
+          triggerChangeFx('loss', logicalDelta, cfg);
+        }
+
+        const duration = 560;
+        const startTime = performance.now();
+
+        const step = (now) => {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+          displayedCurrent = startVal + animDelta * eased;
+          renderGoalNumbers(displayedCurrent, cfg);
+
+          if (t < 1) {
+            countAnimFrame = requestAnimationFrame(step);
+          } else {
+            displayedCurrent = nextCurrent;
+            renderGoalNumbers(nextCurrent, cfg);
+            countAnimFrame = null;
+          }
+        };
+
+        countAnimFrame = requestAnimationFrame(step);
+      }
+
+      function updateGoalContent(cfg, isLiveUpdate) {
+        el.goalLabel.textContent = cfg.label || 'GOAL';
+        el.goalLabel.classList.toggle('is-hidden', cfg.showLabel === false);
+        el.goalNumbers.classList.toggle('is-hidden', cfg.showNumbers === false);
+
+        const showBar = cfg.showProgressBar !== false;
+        const showPct = cfg.showPercent !== false;
+        el.progressTrack.classList.toggle('is-hidden', !showBar);
+        el.progressPercent.classList.toggle('is-hidden', !showPct);
+        el.progressWrap.classList.toggle('is-hidden', !showBar && !showPct);
+
+        el.goalReachedBanner.classList.toggle('is-hidden', cfg.showReachedBanner === false);
+
+        const nextCurrent = Number(cfg.current) || 0;
+        const nextTarget = Number(cfg.target) || 0;
+        const isReached = nextTarget > 0 && nextCurrent >= nextTarget;
+
+        el.cardScene.classList.toggle('is-reached', isReached);
+
+        const logicalDelta = nextCurrent - lastLogicalCurrent;
+        const valueChanged = hasInitialized && Math.abs(logicalDelta) > 1e-6;
+        const justReached = hasInitialized && isReached && !wasReached;
+        wasReached = isReached;
+        lastLogicalCurrent = nextCurrent;
+
+        if (!hasInitialized) {
+          displayedCurrent = nextCurrent;
+          renderGoalNumbers(nextCurrent, cfg);
+        } else if (valueChanged) {
+          animateGoalTo(nextCurrent, logicalDelta, cfg, isLiveUpdate);
+        } else {
+          // Currency/label/target/format might have changed without current changing
+          renderGoalNumbers(displayedCurrent, cfg);
+          if (justReached && cfg.showConfetti !== false) {
+            spawnConfetti(48);
+          }
+        }
+      }
+
+      function triggerPulse() {
+        el.cardScene.classList.remove('is-pulse');
+        void el.cardScene.offsetWidth; // force reflow to replay animation
+        el.cardScene.classList.add('is-pulse');
+      }
+
+      /* =====================================================================
+         QR CODE RENDERING (qrcodejs + custom image fallback)
+         ===================================================================== */
+      function updateQrCode(cfg) {
+        el.qrCaption.textContent = cfg.qrCaption || 'Scan to support';
+        if (el.qrTextCol) {
+          el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false);
+        }
+
+        // Show clean shortened domain/label under caption if URL-like
+        const rawText = (cfg.qrContent || '').trim();
+        let subText = '';
+        if (!cfg.useCustomQr && rawText) {
+          if (/^upi:\/\//i.test(rawText)) {
+            subText = 'UPI Payment';
+          } else if (/^https?:\/\//i.test(rawText)) {
+            try {
+              subText = new URL(rawText).hostname.replace(/^www\./, '');
+            } catch (_) {
+              subText = '';
+            }
+          }
+        }
+        el.qrSub.textContent = subText;
+        el.qrSub.style.display = subText ? 'block' : 'none';
+
+        const sig = JSON.stringify({
+          useCustom: Boolean(cfg.useCustomQr),
+          customUrl: cfg.useCustomQr ? cfg.customQrDataUrl : '',
+          text: rawText,
+          fg: cfg.qrFgColor,
+          bg: cfg.qrBgColor,
+          size: cfg.qrSize
+        });
+
+        if (sig === lastQrSignature) return;
+        lastQrSignature = sig;
+
+        // 1) Custom uploaded QR image mode
+        if (cfg.useCustomQr) {
+          if (cfg.customQrDataUrl) {
+            el.qrImage.src = cfg.customQrDataUrl;
+            el.qrImage.style.display = 'block';
+            el.qrPlaceholder.style.display = 'none';
+          } else {
+            el.qrImage.style.display = 'none';
+            el.qrPlaceholder.textContent = 'Upload QR image';
+            el.qrPlaceholder.style.display = 'block';
+          }
+          return;
+        }
+
+        // 2) Live qrcodejs generation
+        if (!rawText) {
+          el.qrImage.style.display = 'none';
+          el.qrPlaceholder.textContent = 'Enter QR text';
+          el.qrPlaceholder.style.display = 'block';
+          return;
+        }
+
+        if (typeof window.QRCode === 'undefined') {
+          el.qrImage.style.display = 'none';
+          el.qrPlaceholder.textContent = 'QR loading…';
+          el.qrPlaceholder.style.display = 'block';
+          // Retry once script finishes defer-loading
+          lastQrSignature = '';
+          setTimeout(() => updateQrCode(settings), 250);
+          return;
+        }
+
+        try {
+          const offscreen = document.createElement('div');
+          const renderPx = Math.max(160, Math.round((Number(cfg.qrSize) || 96) * 2));
+          new window.QRCode(offscreen, {
+            text: rawText,
+            width: renderPx,
+            height: renderPx,
+            colorDark: cfg.qrFgColor || '#111827',
+            colorLight: cfg.qrBgColor || '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+
+          const canvas = offscreen.querySelector('canvas');
+          const generatedImg = offscreen.querySelector('img');
+          const dataUrl = canvas ? canvas.toDataURL('image/png') : (generatedImg ? generatedImg.src : '');
+
+          if (dataUrl) {
+            el.qrImage.src = dataUrl;
+            el.qrImage.style.display = 'block';
+            el.qrPlaceholder.style.display = 'none';
+          }
+        } catch (err) {
+          el.qrImage.style.display = 'none';
+          el.qrPlaceholder.textContent = 'QR too long';
+          el.qrPlaceholder.style.display = 'block';
+        }
+      }
+
+      /* =====================================================================
+         FLIP LOOP SCHEDULER
+         ===================================================================== */
+      function setFlipped(nextFlipped) {
+        const next = Boolean(nextFlipped);
+        if (next !== isFlipped && hasInitialized) {
+          el.cardScene.classList.remove('is-sweeping');
+          void el.cardScene.offsetWidth;
+          el.cardScene.classList.add('is-sweeping');
+          setTimeout(() => el.cardScene.classList.remove('is-sweeping'), 700);
+        }
+        isFlipped = next;
+        el.cardScene.classList.toggle('is-flipped', isFlipped);
+      }
+
+      function clearFlipTimer() {
+        if (flipTimerId !== null) {
+          clearTimeout(flipTimerId);
+          flipTimerId = null;
+        }
+      }
+
+      function scheduleNextFlip() {
+        clearFlipTimer();
+
+        if (settings.displayMode === 'only-goal') {
+          setFlipped(false);
+          return;
+        }
+        if (settings.displayMode === 'only-qr') {
+          setFlipped(true);
+          return;
+        }
+        if (!settings.autoFlip) {
+          return;
+        }
+
+        const holdSeconds = isFlipped
+          ? Math.max(1, Number(settings.qrDuration) || 6)
+          : Math.max(1, Number(settings.goalDuration) || 8);
+        const flipMs = Math.max(100, Number(settings.flipSpeed) || 650);
+
+        // Wait holdSeconds + flip transition time before flipping to the other face
+        flipTimerId = setTimeout(() => {
+          setFlipped(!isFlipped);
+          scheduleNextFlip();
+        }, holdSeconds * 1000 + flipMs);
+      }
+
+      function triggerManualFlip() {
+        if (settings.displayMode === 'only-goal' || settings.displayMode === 'only-qr') {
+          return;
+        }
+        setFlipped(!isFlipped);
+        scheduleNextFlip();
+      }
+
+      /* =====================================================================
+         LIGHTWEIGHT CONFETTI PARTICLE SYSTEM
+         ===================================================================== */
+      const confettiParticles = [];
+      let confettiAnimId = null;
+      const CONFETTI_COLORS = ['#8b5cf6', '#ec4899', '#38bdf8', '#fde047', '#22c55e', '#f97316'];
+
+      function resizeConfettiCanvas() {
+        el.confettiCanvas.width = window.innerWidth;
+        el.confettiCanvas.height = window.innerHeight;
+      }
+
+      function spawnConfetti(count = 26) {
+        resizeConfettiCanvas();
+        const rect = el.cardScene.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.6 + Math.random() * 5.8;
+          confettiParticles.push({
+            x: cx + (Math.random() - 0.5) * rect.width * 0.6,
+            y: cy + (Math.random() - 0.5) * rect.height * 0.4,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.6,
+            size: 5 + Math.random() * 6,
+            rotation: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.25,
+            color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            alpha: 1,
+            life: 0,
+            maxLife: 55 + Math.random() * 35
+          });
+        }
+
+        if (!confettiAnimId) {
+          confettiAnimId = requestAnimationFrame(tickConfetti);
+        }
+      }
+
+      function spawnLossParticles(count = 16) {
+        resizeConfettiCanvas();
+        const rect = el.cardScene.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const LOSS_COLORS = ['#fb7185', '#ef4444', '#f97316', '#fda4af'];
+
+        for (let i = 0; i < count; i++) {
+          confettiParticles.push({
+            x: cx + (Math.random() - 0.5) * rect.width * 0.7,
+            y: cy + (Math.random() - 0.5) * rect.height * 0.3,
+            vx: (Math.random() - 0.5) * 3.2,
+            vy: 1.2 + Math.random() * 3.4,
+            size: 4 + Math.random() * 4,
+            rotation: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.2,
+            color: LOSS_COLORS[i % LOSS_COLORS.length],
+            alpha: 0.95,
+            life: 0,
+            maxLife: 40 + Math.random() * 20
+          });
+        }
+
+        if (!confettiAnimId) {
+          confettiAnimId = requestAnimationFrame(tickConfetti);
+        }
+      }
+
+      function tickConfetti() {
+        const ctx = el.confettiCanvas.getContext('2d');
+        ctx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.life += 1;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16; // gravity
+          p.vx *= 0.985;
+          p.rotation += p.vr;
+          p.alpha = Math.max(0, 1 - p.life / p.maxLife);
+
+          if (p.life >= p.maxLife) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+          ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(tickConfetti);
+        } else {
+          confettiAnimId = null;
+          ctx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+        }
+      }
+
+      /* =====================================================================
+         MASTER APPLY & LIVE SYNC
+         ===================================================================== */
+      function applySettings(newRaw, isLiveUpdate = true) {
+        const prev = settings;
+        settings = mergeSettings(newRaw);
+
+        applyStyles(settings);
+        updateGoalContent(settings, isLiveUpdate);
+        updateQrCode(settings);
+
+        const timingChanged =
+          !hasInitialized ||
+          prev.goalDuration !== settings.goalDuration ||
+          prev.qrDuration !== settings.qrDuration ||
+          prev.flipSpeed !== settings.flipSpeed ||
+          prev.autoFlip !== settings.autoFlip ||
+          prev.displayMode !== settings.displayMode;
+
+        if (timingChanged) {
+          scheduleNextFlip();
+        }
+
+        hasInitialized = true;
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            return JSON.parse(raw);
+          }
+        } catch (_) {
+          // Ignore storage read errors
+        }
+        return null;
+      }
+
+      // 1. BroadcastChannel sync (instant across tabs / OBS dock & browser source)
+      let channel = null;
+      if ('BroadcastChannel' in window) {
+        channel = new BroadcastChannel(CHANNEL_NAME);
+        channel.onmessage = (event) => {
+          const msg = event.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'settings') {
+            applySettings(msg.payload, true);
+          } else if (msg.type === 'command') {
+            if (msg.command === 'flip') triggerManualFlip();
+            if (msg.command === 'celebrate') {
+              triggerPulse();
+              spawnConfetti(45);
+            }
+          }
+        };
+      }
+
+      // 2. localStorage 'storage' event fallback
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY && event.newValue) {
+          try {
+            applySettings(JSON.parse(event.newValue), true);
+          } catch (_) {}
+        } else if (event.key === CMD_KEY && event.newValue) {
+          try {
+            const cmd = JSON.parse(event.newValue);
+            if (cmd.command === 'flip') triggerManualFlip();
+            if (cmd.command === 'celebrate') {
+              triggerPulse();
+              spawnConfetti(45);
+            }
+          } catch (_) {}
+        }
+      });
+
+      // 3. Direct postMessage sync for Admin Panel embedded preview iframe (works even on file://)
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'settings') {
+          applySettings(msg.payload, true);
+        } else if (msg.type === 'command') {
+          if (msg.command === 'flip') triggerManualFlip();
+          if (msg.command === 'celebrate') {
+            triggerPulse();
+            spawnConfetti(45);
+          }
+        } else if (msg.type === 'preview_options') {
+          previewOptions = { ...previewOptions, ...msg.payload };
+          applyPosition(settings);
+        }
+      });
+
+      window.addEventListener('resize', resizeConfettiCanvas);
+
+      // Initial boot
+      const initial = loadFromStorage();
+      applySettings(initial || DEFAULT_SETTINGS, false);
+
+      // 4. Optional HTTP + SSE sync when served by server.js (local or Render deploy)
+      if (!isPreviewIframe && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+        const syncStateFromServer = (isInitial) =>
+          fetch('/api/state')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((serverState) => {
+              if (serverState && serverState.settings) {
+                applySettings(serverState.settings, !isInitial);
+              }
+            })
+            .catch(() => {});
+
+        fetch('/api/health')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((info) => {
+            if (!info || info.obsOverlayServer !== true) return;
+            let openedOnce = false;
+            return syncStateFromServer(true).then(() => {
+              const es = new EventSource('/api/events');
+              es.onopen = () => {
+                if (openedOnce) {
+                  // Catch up any missed updates after reconnect
+                  syncStateFromServer(false);
+                }
+                openedOnce = true;
+              };
+              es.onmessage = (ev) => {
+                try {
+                  const msg = JSON.parse(ev.data);
+                  if (msg.type === 'settings' && msg.payload) {
+                    applySettings(msg.payload, true);
+                  } else if (msg.type === 'command') {
+                    if (msg.command === 'flip') triggerManualFlip();
+                    if (msg.command === 'celebrate') {
+                      triggerPulse();
+                      spawnConfetti(45);
+                    }
+                  }
+                } catch (_) {}
+              };
+            });
+          })
+          .catch(() => {
+            // Standalone static mode: ignore
+          });
+      }
+
+      // Notify parent preview (or other open tabs) that overlay is ready
+      if (isPreviewIframe && window.parent !== window) {
+        window.parent.postMessage({ type: 'overlay_ready' }, '*');
+      }
+      if (channel) {
+        channel.postMessage({ type: 'overlay_ready' });
+      }
+    })();
+  </script>
+</body>
+</html>

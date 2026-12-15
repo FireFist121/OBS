@@ -1,0 +1,12 @@
+{
+  "name": "obs-goal-qr-overlay",
+  "version": "1.0.0",
+  "description": "Self-contained OBS Goal & QR Flip Overlay with live Admin Panel and SSE sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

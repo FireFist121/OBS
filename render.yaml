@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: obs-goal-qr-overlay
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
