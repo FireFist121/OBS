@@ -811,12 +811,8 @@
         suffix: '',
 
         // QR
-        qrMode: 'url',
-        upiId: '',
-        upiName: '',
-        upiAmount: '',
-        upiNote: '',
-        showUpiId: true,
+        upiText: '',
+        showUpiText: true,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1247,28 +1243,17 @@
          ===================================================================== */
       function updateQrCode(cfg) {
         el.qrCaption.textContent = cfg.qrCaption || 'Scan to support';
-        if (el.qrTextCol) {
-          el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false);
-        }
+        el.qrCaption.classList.toggle('is-hidden', cfg.showQrCaption === false);
 
-        // Show clean UPI ID or shortened domain/label under caption
         const rawText = (cfg.qrContent || '').trim();
+        const customUpiText = (cfg.upiText || '').trim();
         let subText = '';
-        if (cfg.useCustomQr) {
-          if (cfg.qrMode === 'upi' && cfg.showUpiId !== false && (cfg.upiId || '').trim()) {
-            subText = `UPI: ${cfg.upiId.trim()}`;
-          }
-        } else if (rawText) {
+
+        if (cfg.showUpiText !== false && customUpiText) {
+          subText = customUpiText;
+        } else if (!cfg.useCustomQr && rawText) {
           if (/^upi:\/\//i.test(rawText)) {
-            let parsedPa = '';
-            try {
-              const qIdx = rawText.indexOf('?');
-              if (qIdx !== -1) {
-                parsedPa = new URLSearchParams(rawText.slice(qIdx + 1)).get('pa') || '';
-              }
-            } catch (_) {}
-            const displayId = (parsedPa || cfg.upiId || '').trim();
-            subText = (cfg.showUpiId !== false && displayId) ? `UPI: ${displayId}` : 'UPI Payment';
+            subText = 'UPI Payment';
           } else if (/^https?:\/\//i.test(rawText)) {
             try {
               subText = new URL(rawText).hostname.replace(/^www\./, '');
@@ -1277,8 +1262,12 @@
             }
           }
         }
+
         el.qrSub.textContent = subText;
         el.qrSub.style.display = subText ? 'block' : 'none';
+        if (el.qrTextCol) {
+          el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false && !subText);
+        }
 
         const sig = JSON.stringify({
           useCustom: Boolean(cfg.useCustomQr),
