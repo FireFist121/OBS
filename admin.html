@@ -1142,15 +1142,23 @@
           <div class="grid-2">
             <div class="field">
               <label class="field-label" for="qrSize">
-                QR Size <span class="field-value" id="qrSizeVal">96px</span>
+                QR Size <span class="field-value" id="qrSizeVal">180px</span>
               </label>
-              <input type="range" id="qrSize" min="52" max="240" step="2" />
+              <input type="range" id="qrSize" min="80" max="320" step="4" />
+              <div class="chip-row">
+                <button type="button" class="chip" data-qr-size="152">Standard (152px)</button>
+                <button type="button" class="chip" data-qr-size="200">Big Scannable (200px)</button>
+                <button type="button" class="chip" data-qr-size="260">Extra Large (260px)</button>
+              </div>
             </div>
             <div class="field">
               <label class="field-label" for="qrRadius">
-                QR Border Radius <span class="field-value" id="qrRadiusVal">10px</span>
+                QR Border Radius <span class="field-value" id="qrRadiusVal">12px</span>
               </label>
               <input type="range" id="qrRadius" min="0" max="28" step="1" />
+              <div class="switch-sub" style="margin-top: 6px;">
+                Tip: 180px–260px scans fastest on phones (card auto-expands on QR side).
+              </div>
             </div>
           </div>
 
@@ -1606,7 +1614,7 @@
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
-        qrSize: 112,
+        qrSize: 180,
         qrFgColor: '#111827',
         qrBgColor: '#ffffff',
         qrRadius: 12,
@@ -2069,6 +2077,15 @@
         });
       });
 
+      document.querySelectorAll('[data-qr-size]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.qrSize = Number(chip.dataset.qrSize);
+          syncInputsFromSettings();
+          persistAndBroadcast();
+        });
+      });
+
       document.querySelectorAll('#displayModeSeg .seg-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.mode === settings.displayMode);
         });
@@ -2227,6 +2244,15 @@
           if (!isAuthenticated) return;
           settings.backMode = btn.dataset.backMode;
           updateConditionalUi();
+          persistAndBroadcast();
+        });
+      });
+
+      document.querySelectorAll('[data-qr-size]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.qrSize = Number(chip.dataset.qrSize);
+          syncInputsFromSettings();
           persistAndBroadcast();
         });
       });

@@ -188,7 +188,12 @@
       height: var(--card-height);
       perspective: 1200px;
       opacity: var(--card-opacity);
-      transition: width 220ms ease, height 220ms ease, opacity 220ms ease;
+      transition: width 220ms ease, height 260ms ease, opacity 220ms ease;
+    }
+
+    /* Auto-expand card height when flipped to QR so large scannable QRs never clip */
+    .card-scene.is-flipped:not(.is-upi-only) {
+      height: max(var(--card-height), calc(var(--qr-size) + 40px));
     }
 
     .card-scene.is-pulse,
@@ -309,10 +314,10 @@
 
     /* --- Flip Style: Horizontal (rotateY) --- */
     .card-scene[data-flip-style="horizontal"] .card-front {
-      transform: rotateY(0deg) translateZ(1px);
+      transform: rotateY(0deg);
     }
     .card-scene[data-flip-style="horizontal"] .card-back {
-      transform: rotateY(180deg) translateZ(1px);
+      transform: rotateY(180deg);
     }
     .card-scene[data-flip-style="horizontal"].is-flipped .card-inner {
       transform: rotateY(180deg);
@@ -320,10 +325,10 @@
 
     /* --- Flip Style: Vertical (rotateX) --- */
     .card-scene[data-flip-style="vertical"] .card-front {
-      transform: rotateX(0deg) translateZ(1px);
+      transform: rotateX(0deg);
     }
     .card-scene[data-flip-style="vertical"] .card-back {
-      transform: rotateX(180deg) translateZ(1px);
+      transform: rotateX(180deg);
     }
     .card-scene[data-flip-style="vertical"].is-flipped .card-inner {
       transform: rotateX(180deg);
@@ -637,10 +642,12 @@
     }
 
     .qr-frame {
+      position: relative;
+      z-index: 2;
       flex-shrink: 0;
       width: var(--qr-size);
       height: var(--qr-size);
-      padding: 6px;
+      padding: 10px;
       border-radius: var(--qr-radius);
       background: var(--qr-bg);
       display: flex;
@@ -655,7 +662,9 @@
       height: 100%;
       object-fit: contain;
       display: block;
-      border-radius: calc(max(0px, var(--qr-radius) - 4px));
+      border-radius: 0;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
     }
 
     .qr-placeholder {
@@ -841,7 +850,7 @@
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
-        qrSize: 112,
+        qrSize: 180,
         qrFgColor: '#111827',
         qrBgColor: '#ffffff',
         qrRadius: 12,
@@ -1353,7 +1362,7 @@
 
         try {
           const offscreen = document.createElement('div');
-          const renderPx = Math.max(160, Math.round((Number(cfg.qrSize) || 96) * 2));
+          const renderPx = Math.max(320, Math.round((Number(cfg.qrSize) || 180) * 2));
           new window.QRCode(offscreen, {
             text: rawText,
             width: renderPx,
