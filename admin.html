@@ -1068,11 +1068,21 @@
             </div>
             <div class="switch-row">
               <div>
-                <div class="switch-label">QR Caption Text</div>
-                <div class="switch-sub">Show text beside QR</div>
+                <div class="switch-label">UPI Text on Goal</div>
+                <div class="switch-sub">Show UPI inside Goal card</div>
               </div>
               <label class="switch">
-                <input type="checkbox" id="showQrCaption" />
+                <input type="checkbox" id="showUpiOnGoal" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-label">Caption on QR Flip</div>
+                <div class="switch-sub">Off = Just centered QR</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="showCaptionOnQr" />
                 <span class="slider"></span>
               </label>
             </div>
@@ -1083,16 +1093,7 @@
       <!-- ================= TAB 2: QR CODE ================= -->
       <div class="tab-panel" data-panel="qr">
         <div class="section-card">
-          <h3 class="section-title">QR Content &amp; UPI Text</h3>
-
-          <div class="field" style="margin-bottom: 12px;">
-            <label class="field-label">Back Face Display</label>
-            <div class="segmented" id="backModeSeg">
-              <button type="button" class="seg-btn" data-back-mode="qr">QR Only</button>
-              <button type="button" class="seg-btn" data-back-mode="upi">UPI Text Only</button>
-              <button type="button" class="seg-btn" data-back-mode="both">QR + UPI Both</button>
-            </div>
-          </div>
+          <h3 class="section-title">QR Code &amp; UPI Text</h3>
 
           <div class="field" id="qrContentWrap">
             <label class="field-label" for="qrContent">QR Content (URL / UPI / Text)</label>
@@ -1104,13 +1105,13 @@
           </div>
 
           <div class="grid-2" style="margin-top: 12px;">
-            <div class="field">
-              <label class="field-label" for="qrCaption">Caption Text</label>
-              <input type="text" id="qrCaption" placeholder="Scan to support" />
-            </div>
             <div class="field" id="upiTextWrap">
-              <label class="field-label" for="upiText">UPI Text</label>
-              <input type="text" id="upiText" placeholder="e.g. yourname@upi" />
+              <label class="field-label" for="upiText">UPI Text (Shown inside Goal Card)</label>
+              <input type="text" id="upiText" placeholder="e.g. UPI - yourname@upi" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="qrCaption">QR Caption Text (Optional)</label>
+              <input type="text" id="qrCaption" placeholder="Scan to support" />
             </div>
           </div>
 
@@ -1598,9 +1599,10 @@
         showNumbers: true,
         showProgressBar: true,
         showPercent: true,
+        showUpiOnGoal: true,
         showReachedBanner: true,
         showConfetti: true,
-        showQrCaption: true,
+        showCaptionOnQr: false,
 
         current: 0,
         target: 0,
@@ -1609,7 +1611,6 @@
         prefix: '',
         suffix: '',
 
-        backMode: 'both',
         upiText: '',
         qrContent: 'https://example.com',
         useCustomQr: false,
@@ -1994,9 +1995,10 @@
         { id: 'showNumbers', type: 'checkbox' },
         { id: 'showProgressBar', type: 'checkbox' },
         { id: 'showPercent', type: 'checkbox' },
+        { id: 'showUpiOnGoal', type: 'checkbox' },
         { id: 'showReachedBanner', type: 'checkbox' },
         { id: 'showConfetti', type: 'checkbox' },
-        { id: 'showQrCaption', type: 'checkbox' },
+        { id: 'showCaptionOnQr', type: 'checkbox' },
 
         { id: 'current', type: 'number' },
         { id: 'target', type: 'number' },
@@ -2039,13 +2041,6 @@
       ];
 
       function updateConditionalUi() {
-        const backMode = settings.backMode || 'both';
-        document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.dataset.backMode === backMode);
-        });
-        document.getElementById('qrContentWrap').style.opacity = backMode === 'upi' ? '0.45' : '1';
-        document.getElementById('upiTextWrap').style.opacity = backMode === 'qr' ? '0.45' : '1';
-
         const isCustomFont = settings.fontFamily === '__custom__';
         document.getElementById('customFontWrap').style.opacity = isCustomFont ? '1' : '0.45';
         document.getElementById('customFont').disabled = !isCustomFont;
@@ -2068,16 +2063,7 @@
         }
 
         // Display mode segmented buttons
-        document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!isAuthenticated) return;
-          settings.backMode = btn.dataset.backMode;
-          updateConditionalUi();
-          persistAndBroadcast();
-        });
-      });
-
-      document.querySelectorAll('[data-qr-size]').forEach((chip) => {
+        document.querySelectorAll('[data-qr-size]').forEach((chip) => {
         chip.addEventListener('click', () => {
           if (!isAuthenticated) return;
           settings.qrSize = Number(chip.dataset.qrSize);
@@ -2239,15 +2225,6 @@
       /* =====================================================================
          FLIP CONTROLS & POSITION GRID
          ===================================================================== */
-      document.querySelectorAll('#backModeSeg .seg-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!isAuthenticated) return;
-          settings.backMode = btn.dataset.backMode;
-          updateConditionalUi();
-          persistAndBroadcast();
-        });
-      });
-
       document.querySelectorAll('[data-qr-size]').forEach((chip) => {
         chip.addEventListener('click', () => {
           if (!isAuthenticated) return;

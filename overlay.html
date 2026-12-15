@@ -192,7 +192,7 @@
     }
 
     /* Auto-expand card height when flipped to QR so large scannable QRs never clip */
-    .card-scene.is-flipped:not(.is-upi-only) {
+    .card-scene.is-flipped {
       height: max(var(--card-height), calc(var(--qr-size) + 40px));
     }
 
@@ -565,21 +565,45 @@
     }
 
     /* =====================================================================
-       GOAL REACHED STATE
+       GOAL FOOTER (UPI TEXT + GOAL REACHED STATE)
        ===================================================================== */
+    .goal-footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .goal-upi {
+      font-size: calc(var(--font-size) * 0.56);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-color);
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
     .goal-reached-banner {
       display: none;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: calc(var(--font-size) * 0.58);
+      gap: 6px;
+      margin-left: auto;
+      font-size: calc(var(--font-size) * 0.56);
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       color: #fde047;
       text-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
-      position: relative;
-      z-index: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .card-scene.is-reached .goal-reached-banner {
@@ -776,8 +800,9 @@
                   </div>
                 </div>
 
-              <div class="goal-reached-banner" id="goalReachedBanner">
-                <span>GOAL REACHED 🎉</span>
+              <div class="goal-footer" id="goalFooter">
+                <span class="goal-upi is-hidden" id="goalUpiText"></span>
+                <span class="goal-reached-banner" id="goalReachedBanner">GOAL REACHED 🎉</span>
               </div>
             </div>
 
@@ -832,9 +857,10 @@
         showNumbers: true,
         showProgressBar: true,
         showPercent: true,
+        showUpiOnGoal: true,
         showReachedBanner: true,
         showConfetti: true,
-        showQrCaption: true,
+        showCaptionOnQr: false,
 
         // Goal
         current: 0,
@@ -845,7 +871,6 @@
         suffix: '',
 
         // QR
-        backMode: 'both', // 'qr' | 'upi' | 'both'
         upiText: '',
         qrContent: 'https://example.com',
         useCustomQr: false,
@@ -907,6 +932,8 @@
         goalCurrent: document.getElementById('goalCurrent'),
         goalTarget: document.getElementById('goalTarget'),
         goalReachedBanner: document.getElementById('goalReachedBanner'),
+        goalFooter: document.getElementById('goalFooter'),
+        goalUpiText: document.getElementById('goalUpiText'),
         progressWrap: document.getElementById('progressWrap'),
         progressTrack: document.getElementById('progressTrack'),
         progressFill: document.getElementById('progressFill'),
@@ -1238,13 +1265,20 @@
         el.progressPercent.classList.toggle('is-hidden', !showPct);
         el.progressWrap.classList.toggle('is-hidden', !showBar && !showPct);
 
-        el.goalReachedBanner.classList.toggle('is-hidden', cfg.showReachedBanner === false);
-
         const nextCurrent = Number(cfg.current) || 0;
         const nextTarget = Number(cfg.target) || 0;
         const isReached = nextTarget > 0 && nextCurrent >= nextTarget;
 
         el.cardScene.classList.toggle('is-reached', isReached);
+
+        const upiStr = (cfg.upiText || '').trim();
+        const showUpi = cfg.showUpiOnGoal !== false && Boolean(upiStr);
+        el.goalUpiText.textContent = upiStr;
+        el.goalUpiText.classList.toggle('is-hidden', !showUpi);
+
+        const showReached = isReached && cfg.showReachedBanner !== false;
+        el.goalReachedBanner.classList.toggle('is-hidden', !showReached);
+        el.goalFooter.classList.toggle('is-hidden', !showUpi && !showReached);
 
         const logicalDelta = nextCurrent - lastLogicalCurrent;
         const valueChanged = hasInitialized && Math.abs(logicalDelta) > 1e-6;
@@ -1276,45 +1310,19 @@
          QR CODE RENDERING (qrcodejs + custom image fallback)
          ===================================================================== */
       function updateQrCode(cfg) {
-        const mode = cfg.backMode || 'both';
-        const showQrBox = mode !== 'upi';
-        const showUpi = mode !== 'qr';
-
-        el.qrFrame.classList.toggle('is-hidden', !showQrBox);
-        el.cardScene.classList.toggle('is-upi-only', mode === 'upi');
+        // Back face shows just the centered QR by default; caption is optional
+        const showCap = cfg.showCaptionOnQr === true;
+        el.qrFrame.classList.remove('is-hidden');
+        el.cardScene.classList.remove('is-upi-only');
 
         el.qrCaption.textContent = cfg.qrCaption || 'Scan to support';
-        el.qrCaption.classList.toggle('is-hidden', cfg.showQrCaption === false);
+        el.qrCaption.classList.toggle('is-hidden', !showCap);
+        el.qrSub.style.display = 'none';
+        if (el.qrTextCol) {
+          el.qrTextCol.classList.toggle('is-hidden', !showCap);
+        }
 
         const rawText = (cfg.qrContent || '').trim();
-        const customUpiText = (cfg.upiText || '').trim();
-        let subText = '';
-
-        if (showUpi) {
-          if (customUpiText) {
-            subText = customUpiText;
-          } else if (mode === 'upi') {
-            subText = 'Enter UPI Text';
-          } else if (!cfg.useCustomQr && rawText) {
-            if (/^upi:\/\//i.test(rawText)) {
-              subText = 'UPI Payment';
-            } else if (/^https?:\/\//i.test(rawText)) {
-              try {
-                subText = new URL(rawText).hostname.replace(/^www\./, '');
-              } catch (_) {
-                subText = '';
-              }
-            }
-          }
-        }
-
-        el.qrSub.textContent = subText;
-        el.qrSub.style.display = subText ? 'block' : 'none';
-        if (el.qrTextCol) {
-          el.qrTextCol.classList.toggle('is-hidden', cfg.showQrCaption === false && !subText);
-        }
-
-        if (!showQrBox) return;
 
         const sig = JSON.stringify({
           useCustom: Boolean(cfg.useCustomQr),
