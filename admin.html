@@ -1165,6 +1165,21 @@
 
           <div class="grid-2" style="margin-top: 12px;">
             <div class="field">
+              <label class="field-label" for="qrCardWidth">
+                QR Card Width <span class="field-value" id="qrCardWidthVal">230px</span>
+              </label>
+              <input type="range" id="qrCardWidth" min="120" max="640" step="10" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="qrCardHeight">
+                QR Card Height <span class="field-value" id="qrCardHeightVal">230px</span>
+              </label>
+              <input type="range" id="qrCardHeight" min="120" max="480" step="10" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="field">
               <label class="field-label" for="qrFgColor">QR Foreground Color</label>
               <div class="color-row">
                 <input type="color" id="qrFgColor" />
@@ -1418,13 +1433,13 @@
           <div class="grid-2" style="margin-top: 12px;">
             <div class="field">
               <label class="field-label" for="cardWidth">
-                Card Width <span class="field-value" id="cardWidthVal">480px</span>
+                Goal Card Width <span class="field-value" id="cardWidthVal">480px</span>
               </label>
               <input type="range" id="cardWidth" min="240" max="860" step="10" />
             </div>
             <div class="field">
               <label class="field-label" for="cardHeight">
-                Card Height <span class="field-value" id="cardHeightVal">176px</span>
+                Goal Card Height <span class="field-value" id="cardHeightVal">176px</span>
               </label>
               <input type="range" id="cardHeight" min="110" max="460" step="4" />
             </div>
@@ -1616,6 +1631,8 @@
         useCustomQr: false,
         customQrDataUrl: '',
         qrSize: 180,
+        qrCardWidth: 230,
+        qrCardHeight: 230,
         qrFgColor: '#111827',
         qrBgColor: '#ffffff',
         qrRadius: 12,
@@ -1984,7 +2001,9 @@
         glowIntensity: (v) => `${v}px`,
         scale: (v) => `${Number(v).toFixed(2)}×`,
         cardWidth: (v) => `${v}px`,
-        cardHeight: (v) => `${v}px`
+        cardHeight: (v) => `${v}px`,
+        qrCardWidth: (v) => `${v}px`,
+        qrCardHeight: (v) => `${v}px`
       };
 
       const COLOR_KEYS = ['qrFgColor', 'qrBgColor', 'textColor', 'accentColor', 'bgColor1', 'bgColor2', 'borderColor'];
@@ -2013,6 +2032,8 @@
         { id: 'useCustomQr', type: 'checkbox' },
         { id: 'qrSize', type: 'number' },
         { id: 'qrRadius', type: 'number' },
+        { id: 'qrCardWidth', type: 'number' },
+        { id: 'qrCardHeight', type: 'number' },
 
         { id: 'autoFlip', type: 'checkbox' },
         { id: 'goalDuration', type: 'number' },

@@ -25,6 +25,8 @@
     :root {
       --card-width: 480px;
       --card-height: 176px;
+      --qr-card-width: 230px;
+      --qr-card-height: 230px;
       --card-scale: 1;
       --card-radius: 20px;
       --card-bg: linear-gradient(135deg, rgba(18, 20, 34, 0.94), rgba(30, 22, 54, 0.94));
@@ -188,12 +190,13 @@
       height: var(--card-height);
       perspective: 1200px;
       opacity: var(--card-opacity);
-      transition: width 220ms ease, height 260ms ease, opacity 220ms ease;
+      transition: width 280ms ease, height 280ms ease, opacity 220ms ease;
     }
 
-    /* Auto-expand card height when flipped to QR so large scannable QRs never clip */
+    /* Independent QR card size when flipped (auto-grows if QR Size exceeds card) */
     .card-scene.is-flipped {
-      height: max(var(--card-height), calc(var(--qr-size) + 40px));
+      width: max(var(--qr-card-width), calc(var(--qr-size) + 32px));
+      height: max(var(--qr-card-height), calc(var(--qr-size) + 32px));
     }
 
     .card-scene.is-pulse,
@@ -876,6 +879,8 @@
         useCustomQr: false,
         customQrDataUrl: '',
         qrSize: 180,
+        qrCardWidth: 230,
+        qrCardHeight: 230,
         qrFgColor: '#111827',
         qrBgColor: '#ffffff',
         qrRadius: 12,
@@ -1128,19 +1133,23 @@
 
         const w = Math.max(220, Number(cfg.cardWidth) || 480);
         const h = Math.max(100, Number(cfg.cardHeight) || 176);
+        const qw = Math.max(120, Number(cfg.qrCardWidth) || 230);
+        const qh = Math.max(120, Number(cfg.qrCardHeight) || 230);
         root.setProperty('--card-width', `${w}px`);
         root.setProperty('--card-height', `${h}px`);
+        root.setProperty('--qr-card-width', `${qw}px`);
+        root.setProperty('--qr-card-height', `${qh}px`);
         root.setProperty('--card-scale', String(Math.max(0.25, Number(cfg.scale) || 1)));
 
         root.setProperty('--flip-speed', `${Math.max(100, Number(cfg.flipSpeed) || 650)}ms`);
         root.setProperty('--flip-ease', cfg.easing || 'cubic-bezier(0.4, 0, 0.2, 1)');
 
-        root.setProperty('--qr-size', `${Math.max(48, Number(cfg.qrSize) || 96)}px`);
-        root.setProperty('--qr-radius', `${Math.max(0, Number(cfg.qrRadius) ?? 10)}px`);
+        root.setProperty('--qr-size', `${Math.max(48, Number(cfg.qrSize) || 180)}px`);
+        root.setProperty('--qr-radius', `${Math.max(0, Number(cfg.qrRadius) ?? 12)}px`);
         root.setProperty('--qr-bg', cfg.qrBgColor || '#ffffff');
 
         el.cardScene.setAttribute('data-flip-style', cfg.flipStyle || 'horizontal');
-        el.cardScene.classList.toggle('is-tall', h > w * 0.72);
+        el.cardScene.classList.toggle('is-tall', qh > qw * 0.72);
         el.overlayAnchor.classList.toggle('is-overlay-off', cfg.overlayVisible === false);
 
         applyPosition(cfg);
