@@ -1107,12 +1107,32 @@
           <div class="grid-2" style="margin-top: 12px;">
             <div class="field" id="upiTextWrap">
               <label class="field-label" for="upiText">UPI Text (Shown inside Goal Card)</label>
-              <input type="text" id="upiText" placeholder="e.g. UPI - yourname@upi" />
+              <input
+                type="text"
+                id="upiText"
+                placeholder="e.g. upi - yourname@upi"
+                autocapitalize="off"
+                autocomplete="off"
+                spellcheck="false"
+                style="text-transform: none;"
+              />
             </div>
             <div class="field">
-              <label class="field-label" for="qrCaption">QR Caption Text (Optional)</label>
-              <input type="text" id="qrCaption" placeholder="Scan to support" />
+              <label class="field-label" for="upiFontSize">
+                UPI Text Size <span class="field-value" id="upiFontSizeVal">15px</span>
+              </label>
+              <input type="range" id="upiFontSize" min="10" max="34" step="1" />
+              <div class="chip-row">
+                <button type="button" class="chip" data-upi-size="12">Small (12px)</button>
+                <button type="button" class="chip" data-upi-size="15">Medium (15px)</button>
+                <button type="button" class="chip" data-upi-size="22">Big (22px)</button>
+              </div>
             </div>
+          </div>
+
+          <div class="field" style="margin-top: 12px;">
+            <label class="field-label" for="qrCaption">QR Caption Text (Optional)</label>
+            <input type="text" id="qrCaption" placeholder="Scan to support" />
           </div>
 
           <div class="switch-row" style="margin-top: 12px;">
@@ -1627,6 +1647,7 @@
         suffix: '',
 
         upiText: '',
+        upiFontSize: 15,
         qrContent: 'https://example.com',
         useCustomQr: false,
         customQrDataUrl: '',
@@ -1989,6 +2010,7 @@
       const RANGE_LABELS = {
         qrSize: (v) => `${v}px`,
         qrRadius: (v) => `${v}px`,
+        upiFontSize: (v) => `${v}px`,
         goalDuration: (v) => `${v}s`,
         qrDuration: (v) => `${v}s`,
         flipSpeed: (v) => `${v}ms`,
@@ -2029,6 +2051,7 @@
 
         { id: 'qrContent', type: 'text' },
         { id: 'upiText', type: 'text' },
+        { id: 'upiFontSize', type: 'number' },
         { id: 'qrCaption', type: 'text' },
         { id: 'useCustomQr', type: 'checkbox' },
         { id: 'qrSize', type: 'number' },
@@ -2089,6 +2112,15 @@
         chip.addEventListener('click', () => {
           if (!isAuthenticated) return;
           settings.qrSize = Number(chip.dataset.qrSize);
+          syncInputsFromSettings();
+          persistAndBroadcast();
+        });
+      });
+
+      document.querySelectorAll('[data-upi-size]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.upiFontSize = Number(chip.dataset.upiSize);
           syncInputsFromSettings();
           persistAndBroadcast();
         });
@@ -2251,6 +2283,15 @@
         chip.addEventListener('click', () => {
           if (!isAuthenticated) return;
           settings.qrSize = Number(chip.dataset.qrSize);
+          syncInputsFromSettings();
+          persistAndBroadcast();
+        });
+      });
+
+      document.querySelectorAll('[data-upi-size]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (!isAuthenticated) return;
+          settings.upiFontSize = Number(chip.dataset.upiSize);
           syncInputsFromSettings();
           persistAndBroadcast();
         });
