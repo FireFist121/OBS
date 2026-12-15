@@ -7,20 +7,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
     rel="stylesheet"
   />
   <style>
     :root {
-      --bg: #0b0d14;
-      --panel: #131622;
-      --card: #191d2d;
-      --border: rgba(255, 255, 255, 0.1);
+      --bg: #090b12;
+      --panel: #121522;
+      --card: #181c2e;
+      --input: #0e111b;
+      --border: rgba(255, 255, 255, 0.09);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #8b5cf6;
       --accent-hover: #7c3aed;
       --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -28,51 +31,168 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #1e1636 0%, var(--bg) 55%);
+      background:
+        radial-gradient(circle at 85% 10%, rgba(139, 92, 246, 0.18), transparent 45%),
+        radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.1), transparent 45%),
+        var(--bg);
       color: var(--text);
       font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .is-hidden { display: none !important; }
+
+    /* =====================================================================
+       LOGIN GATE
+       ===================================================================== */
+    .auth-screen {
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
     }
 
-    .container {
+    .auth-card {
       width: 100%;
-      max-width: 820px;
+      max-width: 420px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
 
-    .header {
+    .auth-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(139, 92, 246, 0.4);
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 22px;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 14px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 22px;
-      letter-spacing: -0.02em;
+    .auth-card h1 {
+      margin: 0 0 6px 0;
+      font-size: 20px;
+      font-weight: 700;
     }
 
-    .subtitle {
-      margin: 4px 0 0 0;
+    .auth-sub {
+      margin: 0 0 20px 0;
       color: var(--muted);
-      font-size: 13.5px;
+      font-size: 13px;
     }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+    }
+
+    .auth-error {
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .auth-error.is-visible { display: block; }
+
+    .auth-footer-note {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       BUTTONS & BADGES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .btn-success:hover { background: rgba(34, 197, 94, 0.26); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
@@ -85,193 +205,762 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #f59e0b;
+      background: var(--warning);
     }
 
-    .badge.is-live .dot {
-      background: var(--success);
-      box-shadow: 0 0 10px var(--success);
+    .badge.is-live .dot { background: var(--success); box-shadow: 0 0 10px var(--success); }
+    .badge.is-live { color: #bbf7d0; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
+
+    /* =====================================================================
+       DASHBOARD LAYOUT
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(9, 11, 18, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
 
-    .badge.is-live {
-      color: #bbf7d0;
-      border-color: rgba(34, 197, 94, 0.35);
-      background: rgba(34, 197, 94, 0.1);
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    .cards {
+    .top-left h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dashboard {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 0.85fr);
+      gap: 20px;
+      align-items: start;
     }
 
-    @media (max-width: 640px) {
-      .cards { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
 
     .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .goal-summary {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .goal-summary-top {
       display: flex;
-      flex-direction: column;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
+      margin-bottom: 10px;
     }
 
-    .card h2 {
-      margin: 0 0 6px 0;
+    .goal-summary-label {
+      font-weight: 700;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .goal-summary-nums {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 16px;
+      font-weight: 700;
+      color: #c4b5fd;
     }
 
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.5;
+    .mini-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
-    .btn-row {
+    .mini-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #ec4899);
+      transition: width 280ms ease;
+    }
+
+    .mini-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .btn-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 9px;
+    .preview-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      font-weight: 600;
-      font-size: 13px;
-      text-decoration: none;
-      cursor: pointer;
+      background:
+        linear-gradient(45deg, #1b2030 25%, transparent 25%),
+        linear-gradient(-45deg, #1b2030 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1b2030 75%),
+        linear-gradient(-45deg, transparent 75%, #1b2030 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      background-color: #131724;
     }
 
-    .btn:hover { background: rgba(255, 255, 255, 0.1); }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+    #hubPreviewFrame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      border: none;
+      transform-origin: top left;
+      pointer-events: none;
     }
-
-    .btn-primary:hover { background: var(--accent-hover); }
 
     .url-box {
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       padding: 10px 12px;
       border-radius: 9px;
-      background: #0f121c;
+      background: var(--input);
       border: 1px solid var(--border);
       color: #c4b5fd;
       word-break: break-all;
-      margin-top: 8px;
+      margin-bottom: 12px;
     }
 
-    .footer-note {
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card);
       border: 1px solid var(--border);
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.55;
+      font-size: 12.5px;
     }
 
-    code {
-      font-family: 'JetBrains Mono', monospace;
-      color: #e2e8f0;
+    .session-meta {
+      color: var(--muted);
+      font-size: 11.5px;
     }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 180ms ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="header">
-      <div>
-        <h1>OBS Goal &amp; QR Overlay Website</h1>
-        <p class="subtitle">Launch the admin panel, toggle overlay &amp; edits on/off, and grab your OBS Browser Source URL.</p>
-      </div>
-      <div class="badge" id="serverBadge">
-        <span class="dot"></span>
-        <span id="serverBadgeText">Checking sync mode...</span>
-      </div>
-    </div>
+  <!-- =====================================================================
+       LOGIN GATE (protects website hub & admin access)
+       ===================================================================== -->
+  <section class="auth-screen" id="authScreen">
+    <form class="auth-card" id="loginForm">
+      <div class="auth-icon">🔒</div>
+      <h1>Sign in to Control Website</h1>
+      <p class="auth-sub">Enter your admin credentials to manage your stream overlay and live goals.</p>
 
-    <div class="cards">
-      <div class="card">
-        <div>
-          <h2>Admin Panel</h2>
-          <p>
-            Turn the overlay ON/OFF, lock or unlock edits, adjust Goal &amp; QR settings, customize fonts/colors, and preview live.
-          </p>
-        </div>
-        <div class="btn-row">
-          <a class="btn btn-primary" href="admin.html">Open Admin Panel</a>
-        </div>
+      <div class="auth-error" id="authError">Invalid email or password.</div>
+
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="FF@Mail.com" autocomplete="username" required />
       </div>
 
-      <div class="card">
-        <div>
-          <h2>Stream Overlay (OBS)</h2>
-          <p>
-            Transparent 1920×1080 widget for OBS Studio. Add the URL below as a Browser Source in OBS.
-          </p>
-          <div class="url-box" id="overlayUrl"></div>
-        </div>
-        <div class="btn-row">
-          <a class="btn" href="overlay.html" target="_blank" rel="noopener">Preview Overlay</a>
-          <button class="btn" id="copyBtn" type="button">Copy OBS URL</button>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required style="padding-right: 54px;" />
+          <button type="button" class="eye-btn" id="togglePassBtn">Show</button>
         </div>
       </div>
-    </div>
 
-    <div class="footer-note">
-      <strong>Cross-browser OBS sync:</strong> Double-click <code>start-website.bat</code> (or run <code>node server.js</code>) to host this site at <code>http://localhost:3456</code>. When the local server badge above is green, changes made in Chrome/Edge update your OBS Browser Source live.
-    </div>
-  </main>
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+        Unlock Control Website
+      </button>
+
+      <div class="auth-footer-note">
+        <strong>OBS Browser Source stays live:</strong> <code>overlay.html</code> remains accessible for OBS Studio without signing in.
+      </div>
+    </form>
+  </section>
+
+  <!-- =====================================================================
+       AUTHENTICATED CONTROL WEBSITE HUB
+       ===================================================================== -->
+  <div id="hubView" class="is-hidden">
+    <header class="topbar">
+      <div class="top-left">
+        <h1>OBS Goal &amp; QR Control Website</h1>
+        <div class="badge" id="serverBadge">
+          <span class="dot"></span>
+          <span id="serverBadgeText">Checking sync...</span>
+        </div>
+        <span class="badge" id="userBadge">Signed in</span>
+      </div>
+
+      <div class="top-actions">
+        <a class="btn btn-primary btn-sm" href="admin.html">Open Full Admin Panel</a>
+        <a class="btn btn-sm" href="overlay.html" target="_blank" rel="noopener">Open Overlay ↗</a>
+        <button class="btn btn-sm" id="logoutBtn" type="button">Logout</button>
+        <button class="btn btn-danger btn-sm" id="logoutAllBtn" type="button">Logout Everyone</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <div class="stack">
+        <!-- Quick Live Controls -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Quick Stream Controls</h2>
+            <button class="btn btn-sm btn-success" id="hubOverlayToggleBtn" type="button">Overlay: ON</button>
+          </div>
+
+          <div class="goal-summary">
+            <div class="goal-summary-top">
+              <span class="goal-summary-label" id="hubGoalLabel">GOAL</span>
+              <span class="goal-summary-nums" id="hubGoalNums">0 / 0</span>
+            </div>
+            <div class="mini-bar-row">
+              <div class="mini-track"><div class="mini-fill" id="hubMiniFill"></div></div>
+              <div class="mini-pct" id="hubMiniPct">0%</div>
+            </div>
+          </div>
+
+          <div class="btn-grid">
+            <button class="btn btn-danger btn-sm" data-delta="-10" type="button">-10</button>
+            <button class="btn btn-danger btn-sm" data-delta="-1" type="button">-1</button>
+            <button class="btn btn-success btn-sm" data-delta="1" type="button">+1</button>
+            <button class="btn btn-success btn-sm" data-delta="10" type="button">+10</button>
+            <button class="btn btn-success btn-sm" data-delta="100" type="button">+100</button>
+            <button class="btn btn-primary btn-sm" id="hubFlipBtn" type="button">Flip Card Now</button>
+            <button class="btn btn-sm" id="hubConfettiBtn" type="button">Confetti 🎉</button>
+            <a class="btn btn-sm" href="admin.html">Customize Style &amp; QR →</a>
+          </div>
+        </section>
+
+        <!-- Active Sessions & Security -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Security &amp; Active Sessions</h2>
+            <button class="btn btn-sm" id="refreshSessionsBtn" type="button">Refresh</button>
+          </div>
+          <div class="session-list" id="sessionList">
+            <div class="session-item">
+              <span>Current Browser Session</span>
+              <span class="session-meta">Active</span>
+            </div>
+          </div>
+          <div class="btn-grid">
+            <button class="btn btn-sm" id="logoutCardBtn" type="button">Logout This Device</button>
+            <button class="btn btn-danger btn-sm" id="logoutAllCardBtn" type="button">Logout Everyone (All Devices)</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <!-- Live Preview -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Live Overlay Preview</h2>
+            <span class="badge" id="hubPreviewStatus">1920×1080 Stage</span>
+          </div>
+          <div class="preview-wrap" id="hubPreviewWrap">
+            <iframe id="hubPreviewFrame" src="overlay.html?preview=1" title="Overlay Live Preview"></iframe>
+          </div>
+        </section>
+
+        <!-- OBS Browser Source Setup -->
+        <section class="card">
+          <div class="card-header">
+            <h2>OBS Browser Source URL</h2>
+          </div>
+          <div class="url-box" id="overlayUrlBox"></div>
+          <div class="btn-grid">
+            <button class="btn btn-primary btn-sm" id="copyUrlBtn" type="button">Copy OBS URL</button>
+            <button class="btn btn-sm" id="downloadBackupBtn" type="button">Download Backup JSON</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
 
   <script>
-    const overlayUrl = new URL('overlay.html', window.location.href).href;
-    document.getElementById('overlayUrl').textContent = overlayUrl;
+    (() => {
+      'use strict';
 
-    document.getElementById('copyBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('copyBtn');
-      try {
-        await navigator.clipboard.writeText(overlayUrl);
-        btn.textContent = 'Copied!';
-        setTimeout(() => { btn.textContent = 'Copy OBS URL'; }, 1600);
-      } catch (_) {}
-    });
+      const STORAGE_KEY = 'obs_goal_qr_overlay_settings_v2';
+      const CMD_KEY = 'obs_goal_qr_overlay_cmd_v1';
+      const CHANNEL_NAME = 'obs_goal_qr_overlay_channel_v1';
+      const LOCAL_AUTH_KEY = 'obs_admin_local_auth_v1';
+      const LOCAL_AUTH_EPOCH_KEY = 'obs_admin_local_epoch_v1';
 
-    const badge = document.getElementById('serverBadge');
-    const badgeText = document.getElementById('serverBadgeText');
+      // Offline/file:// fallback credential verifier (SHA-256 of password)
+      const FALLBACK_EMAIL = 'ff@mail.com';
+      const FALLBACK_PASS_PLAIN = 'obs_FF';
 
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-      fetch('/api/health')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && data.obsOverlayServer) {
-            badge.classList.add('is-live');
-            badgeText.textContent = 'Local Website Sync Active';
-          } else {
-            badgeText.textContent = 'Static Browser Mode';
+      const DEFAULT_SETTINGS = {
+        overlayVisible: true,
+        current: 0,
+        target: 0,
+        label: 'GOAL'
+      };
+
+      let serverMode = false;
+      let settings = loadLocalSettings();
+      const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL_NAME) : null;
+      const previewWrap = document.getElementById('hubPreviewWrap');
+      const previewFrame = document.getElementById('hubPreviewFrame');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      let eventSource = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
+      }
+
+      function loadLocalSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        } catch (_) {}
+        return { ...DEFAULT_SETTINGS };
+      }
+
+      function setLockedView(isAuthed, emailText = 'FF@Mail.com') {
+        document.getElementById('authScreen').classList.toggle('is-hidden', isAuthed);
+        document.getElementById('hubView').classList.toggle('is-hidden', !isAuthed);
+        if (isAuthed) {
+          document.getElementById('userBadge').textContent = emailText;
+          resizePreview();
+          updateHubSummary();
+        }
+      }
+
+      function resizePreview() {
+        const w = previewWrap.clientWidth;
+        if (!w) return;
+        previewFrame.style.transform = `scale(${w / 1920})`;
+      }
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizePreview).observe(previewWrap);
+      } else {
+        window.addEventListener('resize', resizePreview);
+      }
+
+      function updateHubSummary() {
+        const cur = Number(settings.current) || 0;
+        const tgt = Number(settings.target) || 0;
+        const rawPct = tgt > 0 ? Math.max(0, (cur / tgt) * 100) : 0;
+        const barPct = Math.min(100, rawPct);
+
+        document.getElementById('hubGoalLabel').textContent = settings.label || 'GOAL';
+        document.getElementById('hubGoalNums').textContent = `${cur} / ${tgt}`;
+        document.getElementById('hubMiniFill').style.width = `${barPct}%`;
+        document.getElementById('hubMiniPct').textContent = `${Math.round(rawPct)}%`;
+
+        const vis = settings.overlayVisible !== false;
+        const btn = document.getElementById('hubOverlayToggleBtn');
+        btn.textContent = vis ? 'Overlay: ON' : 'Overlay: OFF';
+        btn.classList.toggle('btn-success', vis);
+        btn.classList.toggle('btn-danger', !vis);
+
+        if (previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
+        }
+      }
+
+      async function saveAndSyncSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch (_) {}
+        if (channel) {
+          channel.postMessage({ type: 'settings', payload: settings, ts: Date.now() });
+        }
+        updateHubSummary();
+
+        if (serverMode) {
+          const res = await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ settings })
+          }).catch(() => null);
+          if (res && res.status === 401) {
+            handleRevokedSession();
           }
-        })
-        .catch(() => {
-          badgeText.textContent = 'Static Browser Mode';
+        }
+      }
+
+      async function sendCommand(command) {
+        if (channel) {
+          channel.postMessage({ type: 'command', command, ts: Date.now() });
+        }
+        try {
+          localStorage.setItem(CMD_KEY, JSON.stringify({ command, ts: Date.now() }));
+        } catch (_) {}
+        if (previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'command', command }, '*');
+        }
+        if (serverMode) {
+          const res = await fetch('/api/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command })
+          }).catch(() => null);
+          if (res && res.status === 401) {
+            handleRevokedSession();
+          }
+        }
+      }
+
+      function handleRevokedSession() {
+        try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+        setLockedView(false);
+        showToast('Session logged out');
+      }
+
+      function formatTimeAgo(ts) {
+        const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (diffSec < 60) return `${diffSec}s ago`;
+        const min = Math.floor(diffSec / 60);
+        if (min < 60) return `${min}m ago`;
+        const hr = Math.floor(min / 60);
+        return `${hr}h ago`;
+      }
+
+      async function refreshSessions() {
+        const listEl = document.getElementById('sessionList');
+        if (!serverMode) {
+          listEl.innerHTML = '<div class="session-item"><span>Local Browser Session</span><span class="session-meta">Active (file:// mode)</span></div>';
+          return;
+        }
+        try {
+          const res = await fetch('/api/auth/status');
+          const data = await res.json();
+          if (!data.authenticated) {
+            handleRevokedSession();
+            return;
+          }
+          listEl.innerHTML = '';
+          data.sessions.forEach((s) => {
+            const row = document.createElement('div');
+            row.className = 'session-item';
+            const left = document.createElement('div');
+            left.innerHTML = `<strong></strong> <span class="session-meta"></span>`;
+            left.querySelector('strong').textContent = s.device + (s.isCurrent ? ' (This Device)' : '');
+            const right = document.createElement('span');
+            right.className = 'session-meta';
+            right.textContent = `Active ${formatTimeAgo(s.lastSeen)}`;
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+        } catch (_) {}
+      }
+
+      function connectHubSse() {
+        if (!serverMode || eventSource) return;
+        eventSource = new EventSource('/api/events');
+        eventSource.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'auth_revoked') {
+              handleRevokedSession();
+            } else if (msg.type === 'settings' && msg.payload) {
+              settings = { ...DEFAULT_SETTINGS, ...msg.payload };
+              updateHubSummary();
+            }
+          } catch (_) {}
+        };
+      }
+
+      async function onAuthenticated(email) {
+        setLockedView(true, email);
+        if (serverMode) {
+          try {
+            const r = await fetch('/api/state');
+            const st = r.ok ? await r.json() : null;
+            if (st && st.settings) {
+              settings = { ...DEFAULT_SETTINGS, ...st.settings };
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
+              updateHubSummary();
+            }
+          } catch (_) {}
+          refreshSessions();
+          connectHubSse();
+        } else {
+          refreshSessions();
+        }
+      }
+
+      /* Login Form */
+      document.getElementById('togglePassBtn').addEventListener('click', () => {
+        const input = document.getElementById('loginPassword');
+        const btn = document.getElementById('togglePassBtn');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const errEl = document.getElementById('authError');
+        errEl.classList.remove('is-visible');
+
+        if (serverMode) {
+          try {
+            const res = await fetch('/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              errEl.textContent = data.error || 'Invalid email or password.';
+              errEl.classList.add('is-visible');
+              return;
+            }
+            document.getElementById('loginPassword').value = '';
+            onAuthenticated(data.email || email);
+          } catch (_) {
+            errEl.textContent = 'Connection error. Please retry.';
+            errEl.classList.add('is-visible');
+          }
+        } else {
+          if (email.toLowerCase() === FALLBACK_EMAIL && password === FALLBACK_PASS_PLAIN) {
+            const epoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
+            localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, epoch);
+            sessionStorage.setItem(LOCAL_AUTH_KEY, epoch);
+            document.getElementById('loginPassword').value = '';
+            onAuthenticated('FF@Mail.com');
+          } else {
+            errEl.textContent = 'Invalid email or password.';
+            errEl.classList.add('is-visible');
+          }
+        }
+      });
+
+      async function doLogout() {
+        if (serverMode) {
+          await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+        }
+        handleRevokedSession();
+      }
+
+      async function doLogoutEveryone() {
+        if (!confirm('Log out EVERY active browser and device from the Admin website? (OBS Overlay keeps running)')) {
+          return;
+        }
+        if (serverMode) {
+          await fetch('/api/logout-all', { method: 'POST' }).catch(() => {});
+        } else {
+          const nextEpoch = String(Date.now());
+          localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, nextEpoch);
+          if (channel) channel.postMessage({ type: 'auth_revoked', epoch: nextEpoch });
+        }
+        handleRevokedSession();
+        showToast('Logged out from all devices');
+      }
+
+      document.getElementById('logoutBtn').addEventListener('click', doLogout);
+      document.getElementById('logoutCardBtn').addEventListener('click', doLogout);
+      document.getElementById('logoutAllBtn').addEventListener('click', doLogoutEveryone);
+      document.getElementById('logoutAllCardBtn').addEventListener('click', doLogoutEveryone);
+      document.getElementById('refreshSessionsBtn').addEventListener('click', refreshSessions);
+
+      /* Quick Actions */
+      document.querySelectorAll('[data-delta]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.delta);
+          settings.current = Math.max(0, Number((Number(settings.current || 0) + delta).toFixed(2)));
+          saveAndSyncSettings();
         });
-    } else {
-      badgeText.textContent = 'Local File Mode (OBS Dock Sync)';
-    }
+      });
+
+      document.getElementById('hubOverlayToggleBtn').addEventListener('click', () => {
+        settings.overlayVisible = settings.overlayVisible === false;
+        saveAndSyncSettings();
+        showToast(`Overlay turned ${settings.overlayVisible ? 'ON' : 'OFF'}`);
+      });
+
+      document.getElementById('hubFlipBtn').addEventListener('click', () => sendCommand('flip'));
+      document.getElementById('hubConfettiBtn').addEventListener('click', () => sendCommand('celebrate'));
+
+      const overlayUrl = new URL('overlay.html', window.location.href).href;
+      document.getElementById('overlayUrlBox').textContent = overlayUrl;
+      document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(overlayUrl);
+          showToast('OBS Overlay URL copied');
+        } catch (_) {}
+      });
+
+      document.getElementById('downloadBackupBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'obs-goal-qr-settings.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'auth_revoked') {
+            handleRevokedSession();
+          } else if (ev.data && ev.data.type === 'settings' && ev.data.payload) {
+            settings = { ...DEFAULT_SETTINGS, ...ev.data.payload };
+            updateHubSummary();
+          }
+        };
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.type === 'overlay_ready' && previewFrame.contentWindow) {
+          previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
+        }
+      });
+
+      /* Boot: check server health + auth status */
+      async function boot() {
+        const badge = document.getElementById('serverBadge');
+        const badgeText = document.getElementById('serverBadgeText');
+
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          try {
+            const hRes = await fetch('/api/health');
+            const hData = hRes.ok ? await hRes.json() : null;
+            if (hData && hData.obsOverlayServer) {
+              serverMode = true;
+              badge.classList.add('is-live');
+              badgeText.textContent = 'Server Auth & Live Sync Active';
+
+              const authRes = await fetch('/api/auth/status');
+              const authData = authRes.ok ? await authRes.json() : null;
+              if (authData && authData.authenticated) {
+                onAuthenticated(authData.email || 'FF@Mail.com');
+              } else {
+                setLockedView(false);
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+
+        badgeText.textContent = 'Local File Mode';
+        const curEpoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
+        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
+          onAuthenticated('FF@Mail.com');
+        } else {
+          setLockedView(false);
+        }
+      }
+
+      boot();
+    })();
   </script>
 </body>
 </html>

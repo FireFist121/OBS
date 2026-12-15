@@ -725,9 +725,107 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* =====================================================================
+       ADMIN LOGIN LOCK OVERLAY
+       ===================================================================== */
+    .is-hidden-auth {
+      display: none !important;
+    }
+
+    .auth-lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(139, 92, 246, 0.2), transparent 45%),
+        rgba(9, 11, 18, 0.98);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-lock-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .auth-lock-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 20px;
+    }
+
+    .auth-lock-sub {
+      margin: 0 0 18px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .auth-error {
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .auth-error.is-visible {
+      display: block;
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
   </style>
 </head>
 <body>
+  <!-- =====================================================================
+       LOGIN LOCK OVERLAY
+       ===================================================================== -->
+  <div class="auth-lock-screen" id="adminAuthOverlay">
+    <form class="auth-lock-card" id="adminLoginForm">
+      <div style="font-size: 24px; margin-bottom: 10px;">🔒</div>
+      <h2>Admin Panel Locked</h2>
+      <p class="auth-lock-sub">Sign in to edit your OBS Goal &amp; QR overlay settings.</p>
+      <div class="auth-error" id="adminAuthError">Invalid email or password.</div>
+      <div class="field" style="margin-bottom: 12px;">
+        <label class="field-label" for="adminLoginEmail">Email</label>
+        <input type="text" id="adminLoginEmail" placeholder="FF@Mail.com" autocomplete="username" required />
+      </div>
+      <div class="field" style="margin-bottom: 16px;">
+        <label class="field-label" for="adminLoginPassword">Password</label>
+        <div style="position: relative; display: flex; align-items: center;">
+          <input type="password" id="adminLoginPassword" placeholder="Enter password" autocomplete="current-password" required style="padding-right: 54px;" />
+          <button type="button" id="adminTogglePassBtn" style="position: absolute; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; font-weight: 600;">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Unlock Admin Panel</button>
+      <div style="margin-top: 14px; font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
+        <span>OBS <code>overlay.html</code> stays live.</span>
+        <a href="index.html" style="color: #c4b5fd; text-decoration: none; font-weight: 600;">Website Hub →</a>
+      </div>
+    </form>
+  </div>
+
+  <div id="adminAppShell" class="is-hidden-auth">
   <!-- =====================================================================
        TOP HEADER & QUICK LIVE CONTROLS
        ===================================================================== -->
@@ -753,6 +851,9 @@
       <button class="btn btn-success btn-sm" id="quickPlus100" title="Add 100">+100</button>
       <button class="btn btn-primary btn-sm" id="quickFlip" title="Flip card now (F)">Flip Now</button>
       <button class="btn btn-sm" id="quickCopyUrl">Copy Overlay URL</button>
+      <a class="btn btn-sm" href="index.html" title="Website Hub">Hub</a>
+      <button class="btn btn-sm" id="adminLogoutBtn" title="Log out this browser">Logout</button>
+      <button class="btn btn-danger btn-sm" id="adminLogoutAllBtn" title="Log out all browsers/devices">Logout Everyone</button>
       <label class="pill-toggle" title="Enable keyboard shortcuts when not typing in inputs">
         <input type="checkbox" id="hotkeysToggle" checked />
         Hotkeys
@@ -1334,6 +1435,19 @@
         </div>
 
         <div class="section-card">
+          <h3 class="section-title">Account &amp; Active Sessions</h3>
+          <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
+            Signed in as <strong id="adminSignedInEmail" style="color: var(--text);">FF@Mail.com</strong>
+          </div>
+          <div id="adminSessionList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn btn-sm" id="adminRefreshSessionsBtn">Refresh Sessions</button>
+            <button type="button" class="btn btn-sm" id="tabLogoutBtn">Logout This Device</button>
+            <button type="button" class="btn btn-danger btn-sm" id="tabLogoutAllBtn">Logout Everyone (All Devices)</button>
+          </div>
+        </div>
+
+        <div class="section-card">
           <h3 class="section-title">Keyboard Shortcuts (Hotkeys)</h3>
           <div class="hotkey-list">
             <span><span class="kbd">O</span> Overlay ON/OFF</span>
@@ -1382,6 +1496,8 @@
     </aside>
   </main>
 
+  </div> <!-- /#adminAppShell -->
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1395,6 +1511,10 @@
       const CMD_KEY = 'obs_goal_qr_overlay_cmd_v1';
       const PRESETS_KEY = 'obs_goal_qr_overlay_presets_v1';
       const CHANNEL_NAME = 'obs_goal_qr_overlay_channel_v1';
+      const LOCAL_AUTH_KEY = 'obs_admin_local_auth_v1';
+      const LOCAL_AUTH_EPOCH_KEY = 'obs_admin_local_epoch_v1';
+      const FALLBACK_EMAIL = 'ff@mail.com';
+      const FALLBACK_PASS = 'obs_FF';
 
       const DEFAULT_SETTINGS = {
         overlayVisible: true,
@@ -1557,6 +1677,7 @@
       let settings = loadSavedSettings();
       let editingEnabled = true;
       let serverSyncEnabled = false;
+      let isAuthenticated = false;
       const clientSourceId = `adm_${Math.random().toString(36).slice(2, 10)}`;
       const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL_NAME) : null;
       const previewFrame = document.getElementById('previewFrame');
@@ -1632,12 +1753,16 @@
         if (previewFrame.contentWindow) {
           previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
         }
-        if (serverSyncEnabled && !skipServerPost) {
+        if (serverSyncEnabled && !skipServerPost && isAuthenticated) {
           fetch('/api/state', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ settings, sourceId: clientSourceId })
-          }).catch(() => {});
+          })
+            .then((res) => {
+              if (res.status === 401) lockAdminPanel();
+            })
+            .catch(() => {});
         }
         updateTopbarToggles();
         updatePreviewStats();
@@ -1653,12 +1778,16 @@
         if (previewFrame.contentWindow) {
           previewFrame.contentWindow.postMessage({ type: 'command', command }, '*');
         }
-        if (serverSyncEnabled) {
+        if (serverSyncEnabled && isAuthenticated) {
           fetch('/api/command', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ command })
-          }).catch(() => {});
+          })
+            .then((res) => {
+              if (res.status === 401) lockAdminPanel();
+            })
+            .catch(() => {});
         }
       }
 
@@ -1667,6 +1796,8 @@
         channel.onmessage = (event) => {
           if (event.data && event.data.type === 'overlay_ready') {
             channel.postMessage({ type: 'settings', payload: settings, ts: Date.now() });
+          } else if (event.data && event.data.type === 'auth_revoked') {
+            lockAdminPanel();
           }
         };
       }
@@ -2171,6 +2302,7 @@
          KEYBOARD HOTKEYS
          ===================================================================== */
       document.addEventListener('keydown', (e) => {
+        if (!isAuthenticated) return;
         const toggle = document.getElementById('hotkeysToggle');
         if (!toggle.checked) return;
 
@@ -2213,6 +2345,166 @@
       });
 
       /* =====================================================================
+         AUTHENTICATION, LOGOUT & LOGOUT EVERYONE
+         ===================================================================== */
+      function setAdminUnlocked(unlocked, emailText = 'FF@Mail.com') {
+        isAuthenticated = Boolean(unlocked);
+        document.getElementById('adminAuthOverlay').classList.toggle('is-hidden-auth', isAuthenticated);
+        document.getElementById('adminAppShell').classList.toggle('is-hidden-auth', !isAuthenticated);
+        if (isAuthenticated) {
+          document.getElementById('adminSignedInEmail').textContent = emailText;
+          resizePreviewIframe();
+          refreshAdminSessions();
+        }
+      }
+
+      function lockAdminPanel() {
+        try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
+        setAdminUnlocked(false);
+        showToast('Session logged out');
+      }
+
+      async function refreshAdminSessions() {
+        const listEl = document.getElementById('adminSessionList');
+        if (!serverSyncEnabled) {
+          listEl.innerHTML = '<div class="session-row"><span>Local Browser Session</span><span style="color:var(--text-muted)">Active</span></div>';
+          return;
+        }
+        try {
+          const res = await fetch('/api/auth/status');
+          const data = await res.json();
+          if (!data.authenticated) {
+            lockAdminPanel();
+            return;
+          }
+          listEl.innerHTML = '';
+          data.sessions.forEach((s) => {
+            const row = document.createElement('div');
+            row.className = 'session-row';
+            const left = document.createElement('span');
+            left.textContent = s.device + (s.isCurrent ? ' (This Device)' : '');
+            const right = document.createElement('span');
+            right.style.color = 'var(--text-muted)';
+            const mins = Math.floor((Date.now() - s.lastSeen) / 60000);
+            right.textContent = mins < 1 ? 'Just now' : `${mins}m ago`;
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+        } catch (_) {}
+      }
+
+      async function handleAdminLogout() {
+        if (serverSyncEnabled) {
+          await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+        }
+        lockAdminPanel();
+      }
+
+      async function handleAdminLogoutAll() {
+        if (!confirm('Log out EVERY browser and device from the Admin website? (OBS Overlay stays live)')) {
+          return;
+        }
+        if (serverSyncEnabled) {
+          await fetch('/api/logout-all', { method: 'POST' }).catch(() => {});
+        } else {
+          const nextEpoch = String(Date.now());
+          localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, nextEpoch);
+          if (channel) channel.postMessage({ type: 'auth_revoked', epoch: nextEpoch });
+        }
+        lockAdminPanel();
+        showToast('Logged out from all devices');
+      }
+
+      document.getElementById('adminTogglePassBtn').addEventListener('click', () => {
+        const input = document.getElementById('adminLoginPassword');
+        const btn = document.getElementById('adminTogglePassBtn');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+      });
+
+      document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('adminLoginEmail').value.trim();
+        const password = document.getElementById('adminLoginPassword').value;
+        const errEl = document.getElementById('adminAuthError');
+        errEl.classList.remove('is-visible');
+
+        if (serverSyncEnabled) {
+          try {
+            const res = await fetch('/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              errEl.textContent = data.error || 'Invalid email or password.';
+              errEl.classList.add('is-visible');
+              return;
+            }
+            document.getElementById('adminLoginPassword').value = '';
+            setAdminUnlocked(true, data.email || email);
+            hydrateFromServerState();
+          } catch (_) {
+            errEl.textContent = 'Connection error. Please retry.';
+            errEl.classList.add('is-visible');
+          }
+        } else {
+          if (email.toLowerCase() === FALLBACK_EMAIL && password === FALLBACK_PASS) {
+            const epoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
+            localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, epoch);
+            sessionStorage.setItem(LOCAL_AUTH_KEY, epoch);
+            document.getElementById('adminLoginPassword').value = '';
+            setAdminUnlocked(true, 'FF@Mail.com');
+          } else {
+            errEl.textContent = 'Invalid email or password.';
+            errEl.classList.add('is-visible');
+          }
+        }
+      });
+
+      document.getElementById('adminLogoutBtn').addEventListener('click', handleAdminLogout);
+      document.getElementById('tabLogoutBtn').addEventListener('click', handleAdminLogout);
+      document.getElementById('adminLogoutAllBtn').addEventListener('click', handleAdminLogoutAll);
+      document.getElementById('tabLogoutAllBtn').addEventListener('click', handleAdminLogoutAll);
+      document.getElementById('adminRefreshSessionsBtn').addEventListener('click', refreshAdminSessions);
+
+      let adminSse = null;
+      function hydrateFromServerState() {
+        if (!serverSyncEnabled) return;
+        fetch('/api/state')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((serverState) => {
+            if (serverState && serverState.settings) {
+              settings = { ...DEFAULT_SETTINGS, ...serverState.settings };
+              syncInputsFromSettings();
+              persistAndBroadcast(true);
+            } else {
+              persistAndBroadcast(false);
+            }
+          })
+          .catch(() => {});
+
+        if (!adminSse) {
+          adminSse = new EventSource('/api/events');
+          adminSse.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg.type === 'auth_revoked') {
+                lockAdminPanel();
+              } else if (msg.type === 'settings' && msg.payload && msg.sourceId !== clientSourceId) {
+                settings = { ...DEFAULT_SETTINGS, ...msg.payload };
+                syncInputsFromSettings();
+                persistAndBroadcast(true);
+              }
+            } catch (_) {}
+          };
+        }
+      }
+
+      /* =====================================================================
          BOOT & OPTIONAL SERVER SYNC DETECTION
          ===================================================================== */
       syncInputsFromSettings();
@@ -2220,43 +2512,35 @@
       updateTopbarToggles();
       persistAndBroadcast(true);
 
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        fetch('/api/health')
-          .then((res) => (res.ok ? res.json() : null))
-          .then((info) => {
-            if (!info || info.obsOverlayServer !== true) return;
-            serverSyncEnabled = true;
-            document.getElementById('syncStatusText').textContent =
-              'Server + BroadcastChannel Live Sync Active';
+      (async () => {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          try {
+            const res = await fetch('/api/health');
+            const info = res.ok ? await res.json() : null;
+            if (info && info.obsOverlayServer === true) {
+              serverSyncEnabled = true;
+              document.getElementById('syncStatusText').textContent =
+                'Server Auth + Live Sync Active';
+              const authRes = await fetch('/api/auth/status');
+              const authData = authRes.ok ? await authRes.json() : null;
+              if (authData && authData.authenticated) {
+                setAdminUnlocked(true, authData.email || 'FF@Mail.com');
+                hydrateFromServerState();
+              } else {
+                setAdminUnlocked(false);
+              }
+              return;
+            }
+          } catch (_) {}
+        }
 
-            // Hydrate from server first so a second device/phone doesn't overwrite live state
-            return fetch('/api/state')
-              .then((r) => (r.ok ? r.json() : null))
-              .then((serverState) => {
-                if (serverState && serverState.settings) {
-                  settings = { ...DEFAULT_SETTINGS, ...serverState.settings };
-                  syncInputsFromSettings();
-                  persistAndBroadcast(true);
-                } else {
-                  persistAndBroadcast(false);
-                }
-
-                // Listen for updates from other admin sessions (e.g. phone + PC)
-                const es = new EventSource('/api/events');
-                es.onmessage = (ev) => {
-                  try {
-                    const msg = JSON.parse(ev.data);
-                    if (msg.type === 'settings' && msg.payload && msg.sourceId !== clientSourceId) {
-                      settings = { ...DEFAULT_SETTINGS, ...msg.payload };
-                      syncInputsFromSettings();
-                      persistAndBroadcast(true);
-                    }
-                  } catch (_) {}
-                };
-              });
-          })
-          .catch(() => {});
-      }
+        const curEpoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
+        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
+          setAdminUnlocked(true, 'FF@Mail.com');
+        } else {
+          setAdminUnlocked(false);
+        }
+      })();
     })();
   </script>
 </body>
