@@ -732,20 +732,21 @@
 
       async function sendCommand(command) {
         if (!isAdmin) return;
+        const cmdId = `cmd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         if (channel) {
-          channel.postMessage({ type: 'command', command, ts: Date.now() });
+          channel.postMessage({ type: 'command', command, cmdId, ts: Date.now() });
         }
         try {
-          localStorage.setItem(CMD_KEY, JSON.stringify({ command, ts: Date.now() }));
+          localStorage.setItem(CMD_KEY, JSON.stringify({ command, cmdId, ts: Date.now() }));
         } catch (_) {}
         if (previewFrame.contentWindow) {
-          previewFrame.contentWindow.postMessage({ type: 'command', command }, '*');
+          previewFrame.contentWindow.postMessage({ type: 'command', command, cmdId }, '*');
         }
         if (serverMode) {
           const res = await fetch('/api/command', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ command })
+            body: JSON.stringify({ command, cmdId })
           }).catch(() => null);
           if (res && res.status === 401) {
             handleRevokedSession();
@@ -813,7 +814,7 @@
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
               updateHubSummary();
             } else if (msg.type === 'command' && previewFrame.contentWindow) {
-              previewFrame.contentWindow.postMessage({ type: 'command', command: msg.command }, '*');
+              previewFrame.contentWindow.postMessage({ type: 'command', command: msg.command, cmdId: msg.cmdId }, '*');
             }
           } catch (_) {}
         };

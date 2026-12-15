@@ -1454,12 +1454,32 @@
         }, holdSeconds * 1000 + flipMs);
       }
 
-      function triggerManualFlip() {
-        if (settings.displayMode === 'only-goal' || settings.displayMode === 'only-qr') {
+      function triggerManualFlip(force = false) {
+        const isLockedMode = settings.displayMode === 'only-goal' || settings.displayMode === 'only-qr';
+        if (!force && isLockedMode) {
           return;
         }
         setFlipped(!isFlipped);
-        scheduleNextFlip();
+        if (!isLockedMode) {
+          scheduleNextFlip();
+        }
+      }
+
+      const seenCommandIds = new Set();
+      function handleIncomingCommand(command, cmdId, force = false) {
+        if (cmdId) {
+          if (seenCommandIds.has(cmdId)) return;
+          seenCommandIds.add(cmdId);
+          if (seenCommandIds.size > 60) {
+            const first = seenCommandIds.values().next().value;
+            seenCommandIds.delete(first);
+          }
+        }
+        if (command === 'flip') triggerManualFlip(force);
+        if (command === 'celebrate') {
+          triggerPulse();
+          spawnConfetti(45);
+        }
       }
 
       /* =====================================================================
@@ -1605,9 +1625,9 @@
         return null;
       }
 
-      // 1. BroadcastChannel sync (instant across tabs / OBS dock & browser source)
+      // 1. BroadcastChannel sync (skipped in preview iframe; parent communicates via postMessage)
       let channel = null;
-      if ('BroadcastChannel' in window) {
+      if (!isPreviewIframe && 'BroadcastChannel' in window) {
         channel = new BroadcastChannel(CHANNEL_NAME);
         channel.onmessage = (event) => {
           const msg = event.data;
@@ -1615,32 +1635,26 @@
           if (msg.type === 'settings') {
             applySettings(msg.payload, true);
           } else if (msg.type === 'command') {
-            if (msg.command === 'flip') triggerManualFlip();
-            if (msg.command === 'celebrate') {
-              triggerPulse();
-              spawnConfetti(45);
-            }
+            handleIncomingCommand(msg.command, msg.cmdId, Boolean(msg.force));
           }
         };
       }
 
-      // 2. localStorage 'storage' event fallback
-      window.addEventListener('storage', (event) => {
-        if (event.key === STORAGE_KEY && event.newValue) {
-          try {
-            applySettings(JSON.parse(event.newValue), true);
-          } catch (_) {}
-        } else if (event.key === CMD_KEY && event.newValue) {
-          try {
-            const cmd = JSON.parse(event.newValue);
-            if (cmd.command === 'flip') triggerManualFlip();
-            if (cmd.command === 'celebrate') {
-              triggerPulse();
-              spawnConfetti(45);
-            }
-          } catch (_) {}
-        }
-      });
+      // 2. localStorage 'storage' event fallback (skipped in preview iframe)
+      if (!isPreviewIframe) {
+        window.addEventListener('storage', (event) => {
+          if (event.key === STORAGE_KEY && event.newValue) {
+            try {
+              applySettings(JSON.parse(event.newValue), true);
+            } catch (_) {}
+          } else if (event.key === CMD_KEY && event.newValue) {
+            try {
+              const cmd = JSON.parse(event.newValue);
+              handleIncomingCommand(cmd.command, cmd.cmdId, Boolean(cmd.force));
+            } catch (_) {}
+          }
+        });
+      }
 
       // 3. Direct postMessage sync for Admin Panel embedded preview iframe (works even on file://)
       window.addEventListener('message', (event) => {
@@ -1649,11 +1663,7 @@
         if (msg.type === 'settings') {
           applySettings(msg.payload, true);
         } else if (msg.type === 'command') {
-          if (msg.command === 'flip') triggerManualFlip();
-          if (msg.command === 'celebrate') {
-            triggerPulse();
-            spawnConfetti(45);
-          }
+          handleIncomingCommand(msg.command, msg.cmdId, Boolean(msg.force));
         } else if (msg.type === 'preview_options') {
           previewOptions = { ...previewOptions, ...msg.payload };
           applyPosition(settings);
@@ -1698,11 +1708,7 @@
                   if (msg.type === 'settings' && msg.payload) {
                     applySettings(msg.payload, true);
                   } else if (msg.type === 'command') {
-                    if (msg.command === 'flip') triggerManualFlip();
-                    if (msg.command === 'celebrate') {
-                      triggerPulse();
-                      spawnConfetti(45);
-                    }
+                    handleIncomingCommand(msg.command, msg.cmdId, Boolean(msg.force));
                   }
                 } catch (_) {}
               };

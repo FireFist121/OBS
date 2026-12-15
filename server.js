@@ -421,7 +421,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readJsonBody(req);
       if (body && body.command) {
-        broadcastSse({ type: 'command', command: body.command });
+        broadcastSse({ type: 'command', command: body.command, cmdId: body.cmdId || null });
       }
       return sendJson(res, 200, { ok: true });
     } catch (err) {
