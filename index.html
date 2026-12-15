@@ -754,7 +754,10 @@
       }
 
       function handleRevokedSession() {
-        try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
+        try {
+          sessionStorage.removeItem(LOCAL_AUTH_KEY);
+          localStorage.removeItem(LOCAL_AUTH_KEY);
+        } catch (_) {}
         applyAuthState(false);
         showToast('Switched to View-Only (logged out)');
       }
@@ -807,6 +810,7 @@
               if (isAdmin) handleRevokedSession();
             } else if (msg.type === 'settings' && msg.payload) {
               settings = { ...DEFAULT_SETTINGS, ...msg.payload };
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
               updateHubSummary();
             } else if (msg.type === 'command' && previewFrame.contentWindow) {
               previewFrame.contentWindow.postMessage({ type: 'command', command: msg.command }, '*');
@@ -846,8 +850,8 @@
             }
             document.getElementById('loginPassword').value = '';
             closeLoginModal();
-            applyAuthState(true, data.email || email);
-            showToast('Admin unlocked');
+            showToast('Opening Admin Panel...');
+            window.location.href = 'admin.html';
           } catch (_) {
             errEl.textContent = 'Connection error. Please retry.';
             errEl.classList.add('is-visible');
@@ -857,10 +861,10 @@
             const epoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
             localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, epoch);
             sessionStorage.setItem(LOCAL_AUTH_KEY, epoch);
+            localStorage.setItem(LOCAL_AUTH_KEY, epoch);
             document.getElementById('loginPassword').value = '';
             closeLoginModal();
-            applyAuthState(true, 'FF@Mail.com');
-            showToast('Admin unlocked');
+            window.location.href = 'admin.html';
           } else {
             errEl.textContent = 'Invalid email or password.';
             errEl.classList.add('is-visible');
@@ -971,6 +975,7 @@
               const stData = stRes.ok ? await stRes.json() : null;
               if (stData && stData.settings) {
                 settings = { ...DEFAULT_SETTINGS, ...stData.settings };
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
                 updateHubSummary();
               }
               connectHubSse();
@@ -989,7 +994,7 @@
 
         badgeText.textContent = 'Local File Mode';
         const curEpoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
-        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
+        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch || localStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
           applyAuthState(true, 'FF@Mail.com');
         } else {
           applyAuthState(false);

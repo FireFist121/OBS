@@ -1575,6 +1575,7 @@
          SHARED STORAGE & SYNC KEYS (must match overlay.html)
          ===================================================================== */
       const STORAGE_KEY = 'obs_goal_qr_overlay_settings_v2';
+      const UPDATED_AT_KEY = 'obs_goal_qr_overlay_updated_v1';
       const CMD_KEY = 'obs_goal_qr_overlay_cmd_v1';
       const PRESETS_KEY = 'obs_goal_qr_overlay_presets_v1';
       const CHANNEL_NAME = 'obs_goal_qr_overlay_channel_v1';
@@ -1811,18 +1812,30 @@
         }, 2000);
       }
 
+      function getLocalUpdatedAt() {
+        return Number(localStorage.getItem(UPDATED_AT_KEY) || 0);
+      }
+
+      function hasLocalSavedData() {
+        return Boolean(localStorage.getItem(STORAGE_KEY));
+      }
+
       function persistAndBroadcast(skipServerPost = false) {
         if (!skipServerPost && !isAuthenticated) {
           return;
         }
+        const nowTs = Date.now();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+          if (!skipServerPost) {
+            localStorage.setItem(UPDATED_AT_KEY, String(nowTs));
+          }
         } catch (err) {
           showToast('Storage quota warning (image may be too large)');
         }
 
         if (channel) {
-          channel.postMessage({ type: 'settings', payload: settings, ts: Date.now() });
+          channel.postMessage({ type: 'settings', payload: settings, ts: nowTs });
         }
         if (previewFrame.contentWindow) {
           previewFrame.contentWindow.postMessage({ type: 'settings', payload: settings }, '*');
@@ -1831,10 +1844,19 @@
           fetch('/api/state', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ settings, sourceId: clientSourceId })
+            body: JSON.stringify({
+              settings,
+              userPresets: loadUserPresets(),
+              sourceId: clientSourceId
+            })
           })
-            .then((res) => {
-              if (res.status === 401) lockAdminPanel();
+            .then((r) => (r.ok ? r.json() : r.status === 401 ? (lockAdminPanel(), null) : null))
+            .then((resData) => {
+              if (resData && resData.updatedAt) {
+                try {
+                  localStorage.setItem(UPDATED_AT_KEY, String(resData.updatedAt));
+                } catch (_) {}
+              }
             })
             .catch(() => {});
         }
@@ -2247,6 +2269,9 @@
         try {
           localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
         } catch (_) {}
+        if (serverSyncEnabled && isAuthenticated) {
+          persistAndBroadcast(false);
+        }
       }
 
       function renderPresets() {
@@ -2497,7 +2522,10 @@
       }
 
       function lockAdminPanel() {
-        try { sessionStorage.removeItem(LOCAL_AUTH_KEY); } catch (_) {}
+        try {
+          sessionStorage.removeItem(LOCAL_AUTH_KEY);
+          localStorage.removeItem(LOCAL_AUTH_KEY);
+        } catch (_) {}
         const wasAuthed = isAuthenticated;
         setAdminUnlocked(false);
         if (wasAuthed) {
@@ -2597,6 +2625,7 @@
             const epoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
             localStorage.setItem(LOCAL_AUTH_EPOCH_KEY, epoch);
             sessionStorage.setItem(LOCAL_AUTH_KEY, epoch);
+            localStorage.setItem(LOCAL_AUTH_KEY, epoch);
             document.getElementById('adminLoginPassword').value = '';
             setAdminUnlocked(true, 'FF@Mail.com');
           } else {
@@ -2618,11 +2647,25 @@
         fetch('/api/state')
           .then((r) => (r.ok ? r.json() : null))
           .then((serverState) => {
-            if (serverState && serverState.settings) {
-              settings = { ...DEFAULT_SETTINGS, ...serverState.settings };
+            const srvSettings = serverState && serverState.settings;
+            const srvPresets = serverState && Array.isArray(serverState.userPresets) ? serverState.userPresets : null;
+            const srvUpdated = Number(serverState && serverState.updatedAt) || 0;
+            const localUpdated = getLocalUpdatedAt();
+            const hasLocal = hasLocalSavedData();
+
+            if (srvSettings && (!hasLocal || srvUpdated >= localUpdated)) {
+              settings = { ...DEFAULT_SETTINGS, ...srvSettings };
+              if (srvPresets) {
+                try { localStorage.setItem(PRESETS_KEY, JSON.stringify(srvPresets)); } catch (_) {}
+                renderPresets();
+              }
+              try {
+                localStorage.setItem(UPDATED_AT_KEY, String(srvUpdated || Date.now()));
+              } catch (_) {}
               syncInputsFromSettings();
               persistAndBroadcast(true);
-            } else {
+            } else if (isAuthenticated && hasLocal) {
+              // Server was reset (e.g. Render restart) — restore saved website settings & presets without deleting
               persistAndBroadcast(false);
             }
           })
@@ -2637,6 +2680,13 @@
                 lockAdminPanel();
               } else if (msg.type === 'settings' && msg.payload && msg.sourceId !== clientSourceId) {
                 settings = { ...DEFAULT_SETTINGS, ...msg.payload };
+                if (Array.isArray(msg.userPresets)) {
+                  try { localStorage.setItem(PRESETS_KEY, JSON.stringify(msg.userPresets)); } catch (_) {}
+                  renderPresets();
+                }
+                if (msg.updatedAt) {
+                  try { localStorage.setItem(UPDATED_AT_KEY, String(msg.updatedAt)); } catch (_) {}
+                }
                 syncInputsFromSettings();
                 persistAndBroadcast(true);
               } else if (msg.type === 'command' && previewFrame.contentWindow) {
@@ -2665,7 +2715,6 @@
               serverSyncEnabled = true;
               document.getElementById('syncStatusText').textContent =
                 'Server Auth + Live Sync Active';
-              hydrateFromServerState();
               const authRes = await fetch('/api/auth/status');
               const authData = authRes.ok ? await authRes.json() : null;
               if (authData && authData.authenticated) {
@@ -2673,13 +2722,14 @@
               } else {
                 setAdminUnlocked(false);
               }
+              hydrateFromServerState();
               return;
             }
           } catch (_) {}
         }
 
         const curEpoch = localStorage.getItem(LOCAL_AUTH_EPOCH_KEY) || '1';
-        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
+        if (sessionStorage.getItem(LOCAL_AUTH_KEY) === curEpoch || localStorage.getItem(LOCAL_AUTH_KEY) === curEpoch) {
           setAdminUnlocked(true, 'FF@Mail.com');
         } else {
           setAdminUnlocked(false);
