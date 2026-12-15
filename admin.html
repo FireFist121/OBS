@@ -894,7 +894,6 @@
       <button class="btn btn-primary btn-sm admin-quick-ctrl" id="editLockBtn" title="Turn edits ON or OFF (E)">
         Edits: ON
       </button>
-      <button class="btn btn-sm admin-quick-ctrl" id="quickMinus1" title="Subtract 1">-1</button>
       <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus1" title="Add 1 (+ / 1)">+1</button>
       <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus10" title="Add 10 (2)">+10</button>
       <button class="btn btn-success btn-sm admin-quick-ctrl" id="quickPlus100" title="Add 100">+100</button>
@@ -948,8 +947,6 @@
           </div>
 
           <div class="chip-row" style="margin-top: 12px;">
-            <button class="btn btn-danger btn-sm" data-delta="-10">-10</button>
-            <button class="btn btn-danger btn-sm" data-delta="-1">-1</button>
             <button class="btn btn-success btn-sm" data-delta="1">+1</button>
             <button class="btn btn-success btn-sm" data-delta="10">+10</button>
             <button class="btn btn-success btn-sm" data-delta="100">+100</button>
@@ -2202,7 +2199,6 @@
         persistAndBroadcast();
       }
 
-      document.getElementById('quickMinus1').addEventListener('click', () => adjustCurrent(-1));
       document.getElementById('quickPlus1').addEventListener('click', () => adjustCurrent(1));
       document.getElementById('quickPlus10').addEventListener('click', () => adjustCurrent(10));
       document.getElementById('quickPlus100').addEventListener('click', () => adjustCurrent(100));
